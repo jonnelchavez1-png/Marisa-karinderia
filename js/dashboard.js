@@ -1,101 +1,68 @@
-// BUOD (dashboard): one big Benta number, a few supporting numbers, then folded sections (graphs, per-food table, gastos, utang).
+// DASHBOARD (first part of Ulat): how the business is doing, in six cards and one simple graph.
+// Every number comes from stats.js (the same maths as the other two parts), nothing is typed in or kept separately.
+//   Benta = sales after refunds · Natanggap = money that came in · Gastos · Netong Kita = profit after gastos · Bilang ng Benta · Utang Ngayon
 import { h, openSheet, closeTopSheet, toast } from './ui.js';
 import { icon } from './icons.js';
 import { reportSwitch } from './reportnav.js';
+import { currentRange, rangeText, dateBar } from './period.js';
 import { safePrint, summaryNode, owedNode, statementNode } from './print.js';
 import { fmt, plain } from './money.js';
-import { getUnpaidSales, getCustomers, getPayments, getSales, getRefunds, getPaymentsBetween, getExpenses, getMenu, localParts } from './db.js';
-import { groupUnpaid, sortGroups, daysOld, reminderText } from './sales.js';
+import { getUnpaidSales, getCustomers, getPayments, getSales, getRefunds, getPaymentsBetween, getExpenses, getMenu } from './db.js';
+import { groupUnpaid, sortGroups, daysOld, reminderText, foodState } from './sales.js';
 import { computeStats, salesSeries, topFoods, expensesByCategory } from './stats.js';
 import { columnChart, barList } from './charts.js';
-import { foodState } from './sales.js';
-import { periodRange, isYmd } from './dates.js';
 import { openReceive } from './receive.js';
-import { openExpenseEditor } from './expenses.js';
-import { paymentsToCsv, expensesToCsv, downloadText, safeCell } from './csv.js';
-import { niceDate, niceTime } from './records.js';
+import { paymentsToCsv, downloadText, safeCell } from './csv.js';
+import { niceDate, niceTime } from './dates.js';
 import { T } from './text.js';
 
 let query = '';
 let sort = 'biggest';
-let period = 'today';
-const custom = { from: '', to: '' };
 
-const SEGMENTS = ['today', 'week', 'month', 'year'];
 const openState = {}; // which folded sections are open (kept while the page redraws)
 
 export async function renderDashboard(root) {
-  const today = localParts(Date.now()).date;
   const refresh = () => renderDashboard(root);
-  const rng = periodRange(period, today, custom);
-  const badRange = period === 'custom' && isYmd(custom.from) && isYmd(custom.to) && custom.from > custom.to;
-  const from = rng.from; const to = rng.to;
+  const rng = await currentRange();
+  const { today, from, to, bad: badRange } = rng;
 
   const [unpaid, customers, menu] = await Promise.all([getUnpaidSales(), getCustomers(), getMenu()]);
   const all = groupUnpaid(unpaid, customers);
   const [sales, refunds, pays, expenses] = badRange ? [[], [], [], []] : await Promise.all([
     getSales(from, to), getRefunds(from, to), getPaymentsBetween(from, to), getExpenses(from, to)]);
   const st = computeStats({ sales, refunds, payments: pays, expenses, menu, owedNowC: all.total });
+  const when = rangeText(rng);
 
-  // ----- date row: Ngayon | Linggo | Buwan | Taon, and a calendar button for Kahapon or any dates -----
-  const segs = h('div', { class: 'segmented', role: 'group', 'aria-label': T.dash.segLabel }, SEGMENTS.map((p) =>
-    h('button', { class: 'seg-btn' + (period === p ? ' on' : ''), type: 'button', 'data-period': p, 'aria-pressed': String(period === p),
-      onclick: () => { period = p; refresh(); } }, T.dash.seg[p])));
-  const calOn = period === 'yesterday' || period === 'custom';
-  const calBtn = h('button', { class: 'cal-btn' + (calOn ? ' on' : ''), type: 'button', id: 'pick-date', 'aria-label': T.dash.calendar, 'aria-pressed': String(calOn),
-    onclick: () => openDatePicker() }, icon('calendar', 22));
-  const dateBar = h('div', { class: 'datebar' }, segs, calBtn);
-
-  function openDatePicker() {
-    const fromIn = h('input', { type: 'date', class: 'date-input', id: 'd-from', max: today, value: from });
-    const toIn = h('input', { type: 'date', class: 'date-input', id: 'd-to', max: today, value: to });
-    const err = h('p', { class: 'note bad', role: 'alert', hidden: true }, T.dash.badRange);
-    const choose = (p) => { period = p; closeTopSheet(); refresh(); };
-    openSheet(
-      h('div', { class: 'sheet-body stack' },
-        h('div', { class: 'row between' }, h('h2', null, T.dash.pickTitle), h('button', { class: 'btn secondary small', type: 'button', onclick: closeTopSheet }, T.common.close)),
-        h('div', { class: 'row wrap' }, h('button', { class: 'chip' + (period === 'yesterday' ? ' on' : ''), type: 'button', 'data-period': 'yesterday', onclick: () => choose('yesterday') }, T.dash.filters.yesterday)),
-        h('div', { class: 'row wrap dates' },
-          h('label', { class: 'field' }, h('span', { class: 'label' }, T.dash.from), fromIn),
-          h('label', { class: 'field' }, h('span', { class: 'label' }, T.dash.to), toIn)),
-        err,
-        h('button', { class: 'btn big wide', type: 'button', id: 'd-apply', onclick: () => {
-          if (!isYmd(fromIn.value) || !isYmd(toIn.value)) return;
-          if (fromIn.value > toIn.value) { err.hidden = false; return; }
-          custom.from = fromIn.value; custom.to = toIn.value;
-          choose('custom');
-        } }, T.dash.apply)),
-      { label: T.dash.pickTitle });
-  }
-  const when = from === to ? niceDate(from) : `${niceDate(from)} – ${niceDate(to)}`;
-
-  // ----- numbers: Benta is the big one; the rest are quiet rows -----
-  const C = T.dash.cards; const Hn = T.dash.hints;
-  const profitTxt = st.profitC == null ? T.dash.incomplete : fmt(st.profitC);
+  // ----- six cards: icon + short word + big number. Blue = benta, green = pera/kita, orange = gastos, red = utang -----
+  const C = T.dash.cards; const S = T.dash.short;
   const netTxt = st.netC == null ? T.dash.incomplete : fmt(st.netC);
-  const mini = (id, label, value) => h('div', { class: 'stat mini', 'data-card': id }, h('span', { class: 'stat-label' }, label), h('strong', { class: 'stat-val num' }, value));
-  const hero = h('div', { class: 'stat hero', 'data-card': 'sales' },
-    h('span', { class: 'stat-label' }, C.sales),
-    h('strong', { class: 'stat-val num' }, fmt(st.salesC)),
-    h('small', { class: 'muted' }, Hn.sales),
-    h('div', { class: 'hero-sub' }, mini('count', C.count, String(st.count)), mini('items', C.items, String(st.items))));
-  const metric = (id, label, value, hint, cls = '') => h('div', { class: 'stat metric ' + cls, 'data-card': id },
-    h('span', { class: 'metric-name' }, h('span', { class: 'stat-label' }, label), hint ? h('small', { class: 'muted' }, hint) : null),
-    h('strong', { class: 'stat-val num' }, value));
-  const cards = h('div', { class: 'metrics' },
-    metric('cash', C.cash, fmt(st.cashC), Hn.cash),
-    st.qrC > 0 ? metric('qr', C.qr, fmt(st.qrC), Hn.qr) : null,
-    metric('expenses', C.expenses, fmt(st.expensesC), ''),
-    metric('profit', C.profit, profitTxt, Hn.profit, st.profitC == null ? 'incomplete' : st.profitC < 0 ? 'neg' : ''),
-    metric('net', C.net, netTxt, Hn.net, st.netC == null ? 'incomplete' : st.netC < 0 ? 'neg' : ''),
-    metric('owed', C.owed, fmt(all.total), Hn.owed, all.total > 0 ? 'owed' : ''));
+  const card = (id, tone, ic, label, value, hint, cls = '') => h('div', { class: `kcard tone-${tone} ${cls}`.trim(), 'data-card': id },
+    h('span', { class: 'kcard-ic' }, icon(ic, 26)),
+    h('span', { class: 'kcard-label' }, label),
+    h('strong', { class: 'kcard-val num' }, value),
+    hint ? h('small', { class: 'kcard-hint' }, hint) : null);
+  const cards = h('div', { class: 'kgrid' },
+    card('sales', 'blue', 'sell', C.sales, fmt(st.salesC), S.sales),
+    card('cash', 'green', 'cash', C.cash, fmt(st.cashC), st.qrC > 0 ? S.split(fmt(st.cashOnlyC), fmt(st.qrC)) : S.cashAll),
+    card('expenses', 'orange', 'wallet', C.expenses, fmt(st.expensesC), ''),
+    card('net', 'green', 'trend', C.net, netTxt, S.net, st.netC == null ? 'incomplete' : st.netC < 0 ? 'neg' : ''),
+    card('count', 'blue', 'receipt', C.count, String(st.count), S.items(st.items)),
+    card('owed', 'red', 'utang', C.owed, fmt(all.total), S.owed, all.total > 0 ? '' : 'calm'));
 
   const notes = [];
   if (badRange) notes.push(h('p', { class: 'note bad', role: 'alert' }, T.dash.badRange));
   else if (!st.complete && st.noSalesYet === false) notes.push(h('p', { class: 'note' }, st.anyCostSet ? T.dash.missingCosts(st.missing.join(', ')) : T.dash.noCosts));
   if (!badRange && st.complete) notes.push(h('p', { class: 'note muted' }, T.dash.netNote));
 
-  // ----- graphs -----
+  // ----- the one simple graph: Benta, Natanggap, Gastos, Netong Kita side by side -----
+  const compare = badRange ? null : barList({ title: T.dash.chartCompare, id: 'chart-compare', rows: [
+    { key: 'sales', label: C.sales, value: Math.max(0, st.salesC), valueText: fmt(st.salesC), tone: 'blue' },
+    { key: 'cash', label: C.cash, value: Math.max(0, st.cashC), valueText: fmt(st.cashC), tone: 'green' },
+    { key: 'expenses', label: C.expenses, value: st.expensesC, valueText: fmt(st.expensesC), tone: 'orange' },
+    { key: 'net', label: C.net, value: st.netC == null ? 0 : Math.abs(st.netC), valueText: netTxt, tone: st.netC != null && st.netC < 0 ? 'red' : 'green' },
+  ] });
+
+  // ----- more graphs (folded) -----
   const shortDay = (ymd) => { const [y, m, dd] = ymd.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(T.locale, { month: 'short', day: 'numeric' }); };
   const series = salesSeries({ sales, refunds, from, to });
   const every = Math.max(1, Math.ceil(series.points.length / 6)); // about 6 labels under the bars
@@ -111,7 +78,7 @@ export async function renderDashboard(root) {
   const graphs = badRange ? null : h('div', { class: 'charts' },
     columnChart({ title: trendTitle, points: trendPoints, id: 'chart-trend' }),
     barList({ title: T.dash.chartTop, id: 'chart-top', rows: topFoods(st.rows).map((r) => ({ key: r.id, label: r.name, value: r.qty, valueText: T.dash.chartTopUnit(r.qty), note: fmt(r.salesC) })) }),
-    barList({ title: T.dash.chartExp, id: 'chart-exp', tone: 'amber', rows: expensesByCategory(expenses).map((e) => ({ key: e.category, label: T.exp.cats[e.category] || e.category, value: e.amountC, valueText: fmt(e.amountC) })) }));
+    barList({ title: T.dash.chartExp, id: 'chart-exp', tone: 'orange', rows: expensesByCategory(expenses).map((e) => ({ key: e.category, label: T.exp.cats[e.category] || e.category, value: e.amountC, valueText: fmt(e.amountC) })) }));
 
   // ----- foods that are running out (now, not only in this period) -----
   const lowFoods = menu.filter((m) => !m.hidden && foodState(m) !== 'ok');
@@ -120,24 +87,24 @@ export async function renderDashboard(root) {
       h('span', null, m.name), foodState(m) === 'out' ? h('span', { class: 'tag out' }, T.dash.stockOut) : h('span', { class: 'tag low' }, T.dash.stockLow(m.stock)))))
       : h('p', { class: 'muted' }, T.dash.stockNone));
 
+  // ----- quiet extra numbers (folded) -----
+  const metric = (id, label, value, hint, cls = '') => h('div', { class: 'stat metric ' + cls, 'data-card': id },
+    h('span', { class: 'metric-name' }, h('span', { class: 'stat-label' }, label), hint ? h('small', { class: 'muted' }, hint) : null),
+    h('strong', { class: 'stat-val num' }, value));
+  const Hn = T.dash.hints;
+  const profitTxt = st.profitC == null ? T.dash.incomplete : fmt(st.profitC);
+  const more = h('div', { class: 'metrics' },
+    metric('cashonly', T.dash.cashOnly, fmt(st.cashOnlyC), ''),
+    metric('qr', C.qr, fmt(st.qrC), Hn.qr),
+    metric('profit', C.profit, profitTxt, Hn.profit, st.profitC == null ? 'incomplete' : st.profitC < 0 ? 'neg' : ''),
+    metric('items', C.items, String(st.items), ''));
+
   // ----- per food -----
   const table = st.rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
     h('thead', null, h('tr', null, [T.dash.colFood, T.dash.colQty, T.dash.colSales, T.dash.colCost, T.dash.colProfit].map((x, i) => h('th', { class: i ? 'r' : '' }, x)))),
     h('tbody', null, st.rows.map((r) => h('tr', { 'data-food': r.name },
       h('td', null, r.name), h('td', { class: 'r num' }, String(r.qty)), h('td', { class: 'r num' }, fmt(r.salesC)),
       h('td', { class: 'r num' }, r.costC == null ? '—' : fmt(r.costC)), h('td', { class: 'r num' }, r.profitC == null ? '—' : fmt(r.profitC))))))) : h('p', { class: 'empty-state' }, T.dash.noSales);
-
-  // ----- expenses -----
-  const expList = expenses.length ? h('div', { class: 'exp-list' }, expenses.map((e) =>
-    h('button', { class: 'exp-row', type: 'button', 'data-id': e.id, onclick: () => openExpenseEditor({ expense: e, onDone: refresh }) },
-      h('span', { class: 'exp-main' }, h('strong', null, T.exp.cats[e.category]), h('small', { class: 'muted' }, niceDate(e.date) + (e.note ? ' · ' + e.note : ''))),
-      h('strong', { class: 'num' }, fmt(e.amountC))))) : h('p', { class: 'empty-state' }, T.exp.none);
-
-  function csvExpenses() {
-    if (!expenses.length) { toast(T.records.nothingToDownload, 'bad'); return; }
-    downloadText(`marisa-gastos-${from}${from === to ? '' : '_' + to}.csv`, expensesToCsv(expenses));
-    toast(T.records.downloaded, 'ok');
-  }
 
   // ----- utang -----
   const list = h('div', { class: 'debt-list' });
@@ -155,7 +122,7 @@ export async function renderDashboard(root) {
   function csvOwed() {
     const header = T.csv.owed;
     const rows = sortGroups(all.groups, sort).map((g) => [safeCell(g.name), plain(g.total), g.count, g.oldest, safeCell(g.phone)].join(','));
-    downloadText(`marisa-may-utang-${today}.csv`, '﻿' + [header.map(safeCell).join(','), ...rows].join('\r\n') + '\r\n');
+    downloadText(`marisa-may-utang-${today}.csv`, '\ufeff' + [header.map(safeCell).join(','), ...rows].join('\r\n') + '\r\n');
     toast(T.records.downloaded, 'ok');
   }
   async function csvPayments() {
@@ -178,21 +145,16 @@ export async function renderDashboard(root) {
   const stockRight = lowFoods.length ? T.dash.alertSummary(lowFoods.length) : '';
   root.replaceChildren(h('section', { class: 'page report' },
     reportSwitch('dashboard'),
-    dateBar,
+    dateBar(rng, refresh),
     h('div', { class: 'row between period-row' },
       h('p', { class: 'period-label', role: 'status' }, h('span', { class: 'muted' }, T.dash.periodLabel + ': '), h('strong', null, when)),
       h('button', { class: 'btn secondary small', type: 'button', id: 'print-summary', onclick: () => safePrint((cfg) => summaryNode({ st, owedC: all.total, label: when }, cfg)) }, icon('print', 20), T.print.printSummary)),
-    hero, cards, ...notes,
+    cards, compare, ...notes,
     h('div', { class: 'folds' },
       fold('stock', T.dash.stockTitle, stockRight, stockBody, lowFoods.length ? 'alert' : ''),
       graphs ? fold('graphs', T.dash.graphsTitle, '', graphs) : null,
+      fold('more', T.dash.moreTitle, '', more),
       fold('foods', T.dash.perFood, '', table),
-      fold('expenses', T.exp.title, fmt(st.expensesC), [
-        h('div', { class: 'row wrap' },
-          h('button', { class: 'btn small', type: 'button', id: 'add-expense', onclick: () => openExpenseEditor({ date: from === to ? from : today, onDone: refresh }) }, T.exp.add),
-          h('button', { class: 'btn secondary small', type: 'button', onclick: csvExpenses }, T.dash.csvExpenses)),
-        h('div', { class: 'kv total-line' }, h('span', null, T.exp.total), h('strong', { class: 'num' }, fmt(st.expensesC))),
-        expList]),
       fold('utang', T.dash.utangTitle, all.total > 0 ? fmt(all.total) : '', [
         h('div', { class: 'utang-total' },
           h('div', null, h('span', { class: 'muted' }, T.dash.totalOwed), h('div', { class: 'big-num num', id: 'owed-total' }, fmt(all.total))),

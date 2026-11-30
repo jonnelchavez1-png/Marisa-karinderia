@@ -1,9 +1,12 @@
-// TALAAN (records): every sale, filter by date or "May Utang", details, kabuuan, download as CSV.
+// BUONG KITA AT BENTA (second part of Ulat): every sale, three money cards, filters by date, payment method and type, details, CSV.
 import { h, openSheet, closeTopSheet, toast } from './ui.js';
 import { fmt } from './money.js';
-import { getSales, getUnpaidSales, localParts } from './db.js';
+import { getSales, getUnpaidSales, getCustomers, getRefunds, getPaymentsBetween } from './db.js';
 import { salesToCsv, downloadText } from './csv.js';
-import { saleState } from './sales.js';
+import { saleState, groupUnpaid } from './sales.js';
+import { computeStats } from './stats.js';
+import { currentRange, rangeText, dateBar } from './period.js';
+import { niceDate, niceTime } from './dates.js';
 import { openReceive } from './receive.js';
 import { startRefund, startVoid } from './refund.js';
 import { reportSwitch } from './reportnav.js';
@@ -11,84 +14,85 @@ import { safePrint, receiptNode } from './print.js';
 import { icon } from './icons.js';
 import { T } from './text.js';
 
-let mode = 'today'; // today | yesterday | unpaid | date | all
-let pickedDate = '';
+export { niceDate, niceTime }; // other screens import them from here
 
-const addDays = (ymd, n) => {
-  const [y, m, d] = ymd.split('-').map(Number);
-  return localParts(new Date(y, m - 1, d + n, 12).getTime()).date;
-};
-
-export function niceDate(ymd) {
-  const [y, m, d] = ymd.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(T.locale, { month: 'short', day: 'numeric', year: 'numeric' });
-}
-export function niceTime(hhmm) {
-  const [hh, mm] = hhmm.split(':').map(Number);
-  return new Date(2000, 0, 1, hh, mm).toLocaleTimeString(T.locale, { hour: 'numeric', minute: '2-digit' });
-}
-
-function range() {
-  const today = localParts(Date.now()).date;
-  if (mode === 'today') return { from: today, to: today, label: T.records.today };
-  if (mode === 'yesterday') { const y = addDays(today, -1); return { from: y, to: y, label: T.records.yesterday }; }
-  if (mode === 'date' && pickedDate) return { from: pickedDate, to: pickedDate, label: niceDate(pickedDate) };
-  if (mode === 'unpaid') return { from: null, to: null, label: T.records.labelUnpaid };
-  return { from: null, to: null, label: T.records.all };
-}
+let method = '';        // '' = every way | 'cash' | 'qr'
+let status = 'all';     // all | unpaid | refund | void
 
 export async function renderRecords(root) {
-  const r = range();
-  const sales = mode === 'unpaid' ? (await getUnpaidSales()).reverse() : await getSales(r.from, r.to);
-  const counted = sales.filter((s) => s.status !== 'cancelled'); // cancelled sales stay listed but are left out of totals
-  const sum = counted.reduce((t, s) => t + s.totalC - (s.returnedC || 0), 0); // after refunds
-  const owed = counted.reduce((t, s) => t + s.balanceC, 0);
   const refresh = () => renderRecords(root);
+  const rng = await currentRange();
+  const { from, to, bad } = rng;
 
-  const chip = (id, text) => h('button', { class: 'chip' + (mode === id ? ' on' : ''), 'data-mode': id, type: 'button', 'aria-pressed': String(mode === id),
-    onclick: () => { mode = id; refresh(); } }, text);
+  // The money cards use the same maths as the Dashboard (stats.js), for the same dates.
+  const [unpaidAll, customers] = await Promise.all([getUnpaidSales(), getCustomers()]);
+  const owedNow = groupUnpaid(unpaidAll, customers).total;
+  const [periodSales, refunds, pays] = bad ? [[], [], []] : await Promise.all([getSales(from, to), getRefunds(from, to), getPaymentsBetween(from, to)]);
+  const st = computeStats({ sales: periodSales, refunds, payments: pays, owedNowC: owedNow });
 
-  const dateInput = h('input', { type: 'date', class: 'date-input', 'aria-label': T.records.pickDate, value: mode === 'date' ? pickedDate : '',
-    max: localParts(Date.now()).date,
-    onchange: (e) => { if (e.target.value) { pickedDate = e.target.value; mode = 'date'; refresh(); } } });
+  // The list: "May Utang" shows every unpaid sale whatever the date (so no debt is hidden); the others follow the dates.
+  const base = status === 'unpaid' ? [...unpaidAll].reverse() : periodSales;
+  const sales = base.filter((s) => (!method || (method === 'qr' ? s.method === 'qr' : s.method !== 'qr'))
+    && (status === 'refund' ? s.returnedC > 0 : status === 'void' ? s.status === 'cancelled' : true));
+  const counts = { unpaid: unpaidAll.length, refund: periodSales.filter((s) => s.returnedC > 0).length, void: st.voidCount };
+
+  const R = T.records;
+  const kcard = (id, tone, ic, label, value, hint, cls = '') => h('div', { class: `kcard tone-${tone} ${cls}`.trim(), 'data-card': id },
+    h('span', { class: 'kcard-ic' }, icon(ic, 26)), h('span', { class: 'kcard-label' }, label), h('strong', { class: 'kcard-val num' }, value),
+    hint ? h('small', { class: 'kcard-hint' }, hint) : null);
+  const cards = h('div', { class: 'kgrid three' },
+    kcard('sales', 'blue', 'sell', R.cards.sales, fmt(st.salesC), st.returnedC > 0 ? R.refundLine(fmt(st.returnedC)) : ''),
+    kcard('income', 'green', 'cash', R.cards.income, fmt(st.cashC), ''),
+    kcard('owed', 'red', 'utang', R.cards.owed, fmt(owedNow), '', owedNow > 0 ? '' : 'calm'));
+
+  // Cash and Online: the amounts, and tap one to see only those sales
+  const mcard = (id, ic, label, value) => h('button', { class: 'mcard' + (method === id ? ' on' : ''), type: 'button', 'data-method': id, 'aria-pressed': String(method === id),
+    onclick: () => { method = method === id ? '' : id; refresh(); } },
+    icon(ic, 24), h('span', { class: 'mcard-text' }, h('span', { class: 'mcard-label' }, label), h('strong', { class: 'num' }, value)));
+  const methods = h('div', { class: 'mrow', role: 'group', 'aria-label': R.methodLabel },
+    mcard('cash', 'cash', R.method.cash, fmt(st.cashOnlyC)), mcard('qr', 'qr', R.method.qr, fmt(st.qrC)));
+
+  const chip = (id, text, n) => h('button', { class: 'chip' + (status === id ? ' on' : ''), 'data-mode': id, type: 'button', 'aria-pressed': String(status === id),
+    onclick: () => { status = id; refresh(); } }, text, n > 0 ? h('span', { class: 'chip-n' }, String(n)) : null);
+  const chips = h('div', { class: 'filters', role: 'group', 'aria-label': R.statusLabel },
+    chip('all', R.status.all, 0), chip('unpaid', R.status.unpaid, counts.unpaid), chip('refund', R.status.refund, counts.refund), chip('void', R.status.void, counts.void));
 
   const rows = sales.map((s) => {
-    const st = saleState(s);
-    const when = (mode === 'all' || mode === 'unpaid' ? niceDate(s.date) + ' · ' : '') + niceTime(s.time);
-    return h('button', { class: 'sale-row' + (st === 'cancelled' ? ' cancelled' : ''), type: 'button', 'data-no': s.no, onclick: () => showSale(s, refresh) },
+    const sst = saleState(s);
+    const when = (status === 'unpaid' || rng.from !== rng.to ? niceDate(s.date) + ' · ' : '') + niceTime(s.time);
+    return h('button', { class: 'sale-row' + (sst === 'cancelled' ? ' cancelled' : ''), type: 'button', 'data-no': s.no, onclick: () => showSale(s, refresh) },
       h('span', { class: 'sale-no' }, '#' + s.no),
       h('span', { class: 'sale-main' },
         h('span', { class: 'sale-items' }, s.items.map((i) => `${i.name} x${i.qty}`).join(', ')),
-        h('small', { class: 'muted' }, when + (s.customer && st !== 'paid' ? ' · ' + s.customer : '') + (st === 'cancelled' ? ' · ' + T.records.state.cancelled : ''))),
+        h('small', { class: 'muted' }, when + (s.customer && sst !== 'paid' ? ' · ' + s.customer : '') + (sst === 'cancelled' ? ' · ' + R.state.cancelled : ''))),
       h('span', { class: 'sale-amts' },
-        h('strong', { class: 'num sale-total' }, fmt(st === 'cancelled' ? s.totalC : s.totalC - (s.returnedC || 0))),
-        s.method === 'qr' ? h('span', { class: 'tag qr' }, T.records.tagQr) : null,
-        s.returnedC > 0 ? h('span', { class: 'tag refunded' }, T.records.refunded(fmt(s.returnedC))) : null,
-        st === 'partial' || st === 'unpaid' ? h('span', { class: 'tag ' + st }, T.records.state[st] + ' ' + fmt(s.balanceC)) : null));
+        h('strong', { class: 'num sale-total' }, fmt(sst === 'cancelled' ? s.totalC : s.totalC - (s.returnedC || 0))),
+        s.method === 'qr' ? h('span', { class: 'tag qr' }, R.tagQr) : null,
+        s.returnedC > 0 ? h('span', { class: 'tag refunded' }, R.refunded(fmt(s.returnedC))) : null,
+        sst === 'partial' || sst === 'unpaid' ? h('span', { class: 'tag ' + sst }, R.state[sst] + ' ' + fmt(s.balanceC)) : null));
   });
 
   function download() {
-    if (!sales.length) { toast(T.records.nothingToDownload, 'bad'); return; }
-    const stamp = localParts(Date.now()).date;
-    const name = mode === 'all' ? 'lahat' : mode === 'unpaid' ? 'may-utang' : (r.from || stamp);
+    if (!sales.length) { toast(R.nothingToDownload, 'bad'); return; }
+    const name = status === 'unpaid' ? 'may-utang' : rng.all ? 'lahat' : `${from}${from === to ? '' : '_' + to}`;
     downloadText(`marisa-benta-${name}.csv`, salesToCsv(sales));
-    toast(T.records.downloaded, 'ok');
+    toast(R.downloaded, 'ok');
   }
 
+  const label = status === 'unpaid' ? R.unpaidAll : rangeText(rng);
+  const filtered = !!method || status !== 'all';
   root.replaceChildren(h('section', { class: 'records' },
     reportSwitch('records'),
-    h('div', { class: 'filters' },
-      chip('today', T.records.today), chip('yesterday', T.records.yesterday), chip('unpaid', T.records.unpaid), chip('all', T.records.all), dateInput),
-    h('div', { class: 'summary', role: 'status' },
-      h('div', null, h('span', { class: 'muted' }, r.label), h('div', { class: 'summary-count' }, T.records.count(counted.length))),
-      h('div', { class: 'right' },
-        h('span', { class: 'muted' }, mode === 'unpaid' ? T.records.owed : T.records.total),
-        h('div', { class: 'summary-total num' }, fmt(mode === 'unpaid' ? owed : sum)),
-        mode !== 'unpaid' && owed > 0 ? h('div', { class: 'owed-line' }, T.records.owedIn(fmt(owed))) : null),
-      h('button', { class: 'btn secondary', type: 'button', onclick: download }, T.records.download)),
+    dateBar(rng, refresh),
+    h('p', { class: 'period-label', role: 'status' }, h('span', { class: 'muted' }, T.dash.periodLabel + ': '), h('strong', null, label)),
+    bad ? h('p', { class: 'note bad', role: 'alert' }, T.dash.badRange) : null,
+    cards, methods, chips,
+    h('div', { class: 'row between list-head' },
+      h('p', { class: 'muted', role: 'status', id: 'list-count' }, filtered ? R.shown(sales.length) : R.count(sales.filter((s) => s.status !== 'cancelled').length)),
+      h('button', { class: 'btn secondary small', type: 'button', id: 'csv-sales', onclick: download }, icon('download', 20), R.download.replace(/^⬇\s*/, ''))),
     sales.length
       ? h('div', { class: 'sale-list' }, rows)
-      : h('p', { class: 'empty-state' }, mode === 'all' ? T.records.noneAll : mode === 'unpaid' ? T.records.noneUnpaid : T.records.none)));
+      : h('p', { class: 'empty-state' }, filtered ? R.noneFilter : R.none)));
 }
 
 function showSale(s, refresh) {

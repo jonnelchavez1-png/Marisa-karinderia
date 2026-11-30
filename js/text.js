@@ -12,7 +12,8 @@ export const FIL = {
   noscript: 'Kailangan ng app na ito ang JavaScript. Paki-on ito sa browser.',
 
   tabs: { sell: 'Benta', foods: 'Pagkain', report: 'Ulat', dashboard: 'Buod', records: 'Talaan', settings: 'Setting' },
-  reportSwitch: 'Buod o Talaan',
+  reportSwitch: 'Mga bahagi ng Ulat',
+  reportNav: { dashboard: 'Dashboard', records: 'Buong Kita at Benta', expenses: 'Mga Gastos' },
   cats: { all: 'Lahat', ulam: 'Ulam', kanin: 'Kanin', inumin: 'Inumin', paninda: 'Paninda', iba: 'Iba pa' },
   tabsLabel: 'Mga pangunahing pahina',
 
@@ -85,6 +86,11 @@ export const FIL = {
     qrAsk: (x) => `I-scan ang QR gamit ang bank o e-wallet app. Bayaran ang ${x}.`,
     qrHint: (x) => `Tingnan muna sa phone ninyo kung pumasok na ang ${x}. Saka pindutin ang button sa ibaba.`,
     qrConfirm: 'Natanggap ko na ang bayad',
+    qrSample: 'SAMPLE LANG ITO. Hindi ito totoong QR ng bayaran.',
+    qrSampleAlt: 'Sample na QR, hindi para sa bayad',
+    qrSampleNote: 'Wala pang naka-save na QR. Ilagay ang QR ng inyong bank o e-wallet sa Setting.',
+    qrSetup: 'Mag-set ng QR sa Setting',
+    qrNeedSet: 'Hindi puwedeng gamitin ang sample. Mag-set muna ng totoong QR.',
   },
 
   done: {
@@ -103,7 +109,7 @@ export const FIL = {
 
   qr: {
     title: 'Online na Bayad (QR)',
-    text: 'I-upload ang QR ng inyong bank o e-wallet. Kahit anong bank o e-wallet app ng customer ang puwedeng mag-scan kung QR Ph ang QR ninyo. Kapag may naka-save na QR, may pagpipiliang "Online" sa Bayad. Hindi ito kailangan.',
+    text: 'I-upload ang QR ng inyong bank o e-wallet. Kahit anong bank o e-wallet app ng customer ang puwedeng mag-scan kung QR Ph ang QR ninyo. Laging may "Online" sa Bayad. Hangga\'t wala pang naka-save na QR, sample lang ang makikita at hindi ito magagamit.',
     none: 'Wala pang QR.',
     labelLabel: 'Pangalan (hindi kailangan)',
     labelPlaceholder: 'Online',
@@ -139,6 +145,15 @@ export const FIL = {
   },
 
   records: {
+    cards: { sales: 'Benta', income: 'Natanggap na Pera', owed: 'Utang Ngayon' },
+    methodLabel: 'Paraan ng bayad',
+    method: { cash: 'Cash', qr: 'Online' },
+    statusLabel: 'Uri ng benta',
+    status: { all: 'Lahat', unpaid: 'May Utang', refund: 'Na-refund', void: 'Na-void' },
+    refundLine: (x) => `Na-refund: −${x}`,
+    noneFilter: 'Walang benta na tugma sa napili.',
+    shown: (n) => `${n} ang ipinapakita`,
+    unpaidAll: 'May utang, anumang petsa',
     returned: 'Naibalik na halaga',
     viaQr: (via) => (via ? `Bayad Online (${via})` : 'Bayad Online'),
     tagQr: 'Online',
@@ -175,6 +190,11 @@ export const FIL = {
   },
 
   dash: {
+    allDates: 'Lahat ng petsa',
+    chartCompare: 'Takbo ng Negosyo',
+    moreTitle: 'Iba pang bilang',
+    cashOnly: 'Cash na Natanggap',
+    short: { net: 'Pagkatapos ng gastos', owed: 'Hindi pa bayad', items: (n) => `${n} pagkain`, sales: 'Pagkatapos ng refund', split: (c, q) => `Cash ${c} · Online ${q}`, cashAll: 'Kasama ang bayad sa utang' },
     title: 'Buod',
     filters: { today: 'Ngayon', yesterday: 'Kahapon', week: 'Linggong Ito', month: 'Buwan na Ito', year: 'Taong Ito', custom: 'Pumili ng Petsa' },
     seg: { today: 'Ngayon', week: 'Linggo', month: 'Buwan', year: 'Taon' },
@@ -477,6 +497,13 @@ export const FIL = {
   },
 
   exp: {
+    catsTitle: 'Mga Uri ng Gastos',
+    historyTitle: 'Kasaysayan ng Gastos',
+    records: (n) => (n === 1 ? '1 tala' : `${n} tala`),
+    noneCat: 'Walang gastos sa uring ito.',
+    showAll: 'Ipakita lahat',
+    onlyCat: (name) => `Ipinapakita: ${name}`,
+    inCostNote: 'Ang Sangkap at Grocery ay kasama na sa puhunan ng pagkain, kaya hindi na ibinabawas ulit sa Netong Kita.',
     title: 'Mga Gastos',
     add: '+ Magdagdag ng Gastos',
     addTitle: 'Bagong Gastos',

@@ -48,6 +48,9 @@ export function computeStats({ sales = [], refunds = [], payments = [], expenses
   const cashC = paidAtSale + received - handedBack;
   const qrC = sales.reduce((n, s) => n + (s.method === 'qr' ? (s.payC0 || 0) : 0), 0); // part of cashC that came by QR
 
+  const cashOnlyC = cashC - qrC; // money received that was not by QR (utang payments count here)
+  const voidCount = sales.filter((s) => s.status === 'cancelled').length;
+
   const expensesC = expenses.reduce((n, e) => n + e.amountC, 0);
   const expensesForNetC = expenses.filter((e) => !IN_FOOD_COST.includes(e.category)).reduce((n, e) => n + e.amountC, 0);
 
@@ -61,7 +64,7 @@ export function computeStats({ sales = [], refunds = [], payments = [], expenses
     .sort((a, b) => b.salesC - a.salesC || a.name.localeCompare(b.name));
 
   return {
-    salesC, cashC, qrC, expensesC, expensesForNetC, profitC, netC, owedNowC,
+    salesC, cashC, qrC, cashOnlyC, returnedC, handedBackC: handedBack, refundCount: returns.length, voidCount, expensesC, expensesForNetC, profitC, netC, owedNowC,
     count: live.length, items, rows,
     complete, anyCostSet, missing: [...missing].sort(),
     noSalesYet: live.length === 0 && returns.length === 0,

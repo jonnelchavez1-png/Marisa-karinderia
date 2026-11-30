@@ -8,7 +8,8 @@ export const EN = {
   noscript: 'This app needs JavaScript. Please turn it on in your browser.',
 
   tabs: { sell: 'Sell', foods: 'Foods', report: 'Reports', dashboard: 'Summary', records: 'Records', settings: 'Settings' },
-  reportSwitch: 'Summary or Records',
+  reportSwitch: 'Parts of Reports',
+  reportNav: { dashboard: 'Dashboard', records: 'Sales & Income', expenses: 'Expenses' },
   cats: { all: 'All', ulam: 'Viands', kanin: 'Rice', inumin: 'Drinks', paninda: 'Store items', iba: 'Other' },
   tabsLabel: 'Main pages',
 
@@ -81,6 +82,11 @@ export const EN = {
     qrAsk: (x) => `Scan the QR with any bank or e-wallet app. Pay ${x}.`,
     qrHint: (x) => `First check on your phone that ${x} came in. Then tap the button below.`,
     qrConfirm: 'I received the payment',
+    qrSample: 'THIS IS ONLY A SAMPLE. It is not a real payment QR.',
+    qrSampleAlt: 'Sample QR, not for payment',
+    qrSampleNote: 'No QR is saved yet. Put the QR of your bank or e-wallet in Setting.',
+    qrSetup: 'Set up a QR in Setting',
+    qrNeedSet: 'The sample cannot be used. Set up a real QR first.',
   },
 
   done: {
@@ -99,7 +105,7 @@ export const EN = {
 
   qr: {
     title: 'Online Payment (QR)',
-    text: 'Upload the QR of your bank or e-wallet. If it is a QR Ph code, a customer can scan it with any bank or e-wallet app. When a QR is saved, an "Online" choice shows in Payment. You do not have to use it.',
+    text: 'Upload the QR of your bank or e-wallet. If it is a QR Ph code, a customer can scan it with any bank or e-wallet app. "Online" always shows in Payment. Until a QR is saved, only a sample shows and it cannot be used.',
     none: 'No QR yet.',
     labelLabel: 'Name (optional)',
     labelPlaceholder: 'Online',
@@ -134,6 +140,15 @@ export const EN = {
   },
 
   records: {
+    cards: { sales: 'Sales', income: 'Money Received', owed: 'Owed Now' },
+    methodLabel: 'Payment method',
+    method: { cash: 'Cash', qr: 'Online' },
+    statusLabel: 'Type of sale',
+    status: { all: 'All', unpaid: 'Unpaid', refund: 'Refunded', void: 'Voided' },
+    refundLine: (x) => `Refunded: −${x}`,
+    noneFilter: 'No sales match what you picked.',
+    shown: (n) => `${n} shown`,
+    unpaidAll: 'Unpaid, any date',
     returned: 'Value returned',
     moneyBack: 'Money given back to customer',
     today: 'Today',
@@ -170,6 +185,11 @@ export const EN = {
   },
 
   dash: {
+    allDates: 'All dates',
+    chartCompare: 'How the business is doing',
+    moreTitle: 'More numbers',
+    cashOnly: 'Cash received',
+    short: { net: 'After expenses', owed: 'Not paid yet', items: (n) => `${n} foods`, sales: 'After refunds', split: (c, q) => `Cash ${c} · Online ${q}`, cashAll: 'Includes utang payments' },
     title: 'Summary',
     filters: { today: 'Today', yesterday: 'Yesterday', week: 'This Week', month: 'This Month', year: 'This Year', custom: 'Pick Dates' },
     seg: { today: 'Today', week: 'Week', month: 'Month', year: 'Year' },
@@ -472,6 +492,13 @@ export const EN = {
   },
 
   exp: {
+    catsTitle: 'Types of Expenses',
+    historyTitle: 'Expense History',
+    records: (n) => (n === 1 ? '1 record' : `${n} records`),
+    noneCat: 'No expenses of this type.',
+    showAll: 'Show all',
+    onlyCat: (name) => `Showing: ${name}`,
+    inCostNote: 'Ingredients and Grocery are already inside the food cost, so they are not taken off again in Net Income.',
     title: 'Expenses',
     add: '+ Add an Expense',
     addTitle: 'New Expense',

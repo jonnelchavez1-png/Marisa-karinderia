@@ -1,25 +1,25 @@
-/* MARISA Karinderia. Same deep-sea colours as AnyJuanPOS, kept calm: white surfaces, thin lines, one strong colour for actions.
+/* MARISA Karinderia. Clean white surfaces, soft shadows, one navy for actions. (v1.8 look: the last block of this file, "Premium layer", sets cards, lists, buttons and bars.)
    Rules of thumb: text 16px or bigger (never tiny), touch targets 44px or bigger, lists with dividers instead of boxes. */
 :root {
-  /* colours */
-  --abyss: #071b2e;
-  --brand: #0f4c75;          /* main buttons, active tab, links */
-  --brand-strong: #0b3a5c;
-  --brand-soft: #e8f1f8;
-  --bg: #f3f6f9;             /* page background (soft blue-gray) */
-  --paper: #ffffff;          /* surfaces */
-  --foam: #eef3f7;           /* quiet fills */
-  --mist: #dbe6ef;
-  --ink: #0a2236;
-  --ink-soft: #4a6379;
-  --line: #dce5ed;
-  --line-strong: #b7c8d8;
+  /* colours: white surfaces, one navy for everything that is important, soft grey for the rest */
+  --abyss: #0d1f3c;          /* numbers, headings */
+  --brand: #17356b;          /* navy: buttons, active tab, links */
+  --brand-strong: #0f274f;
+  --brand-soft: #eef2f9;
+  --bg: #ffffff;             /* page background */
+  --paper: #ffffff;          /* cards */
+  --foam: #f4f6fa;           /* quiet fills */
+  --mist: #e4e9f2;
+  --ink: #131d2f;
+  --ink-soft: #5b6a80;
+  --line: #eceff4;           /* hairlines inside lists */
+  --line-strong: #d3dae6;    /* outlines of buttons and inputs */
   --good: #0b7a6f;
-  --good-bg: #dff3f0;
+  --good-bg: #e3f4f1;
   --warn: #7a4d00;
-  --warn-bg: #fdf0d2;
+  --warn-bg: #fdf3da;
   --bad: #b3261e;
-  --bad-bg: #fbe4e2;
+  --bad-bg: #fbe7e5;
   /* type scale */
   --fs-title: 1.5rem;        /* 24px page titles */
   --fs-h: 1.25rem;           /* 20px section headings */
@@ -29,11 +29,12 @@
   --fs-hero: 2.5rem;         /* 40px the one big number */
   /* spacing, corners */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
-  --radius: 10px;
-  --radius-sm: 8px;
-  --shadow: 0 1px 2px rgba(7, 27, 46, .06);
-  --shadow-up: 0 -2px 12px rgba(7, 27, 46, .08);
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-lg: 20px;
+  --shadow: 0 1px 2px rgba(13, 31, 60, .05), 0 6px 22px rgba(13, 31, 60, .07);   /* cards: soft shadow instead of borders */
+  --shadow-up: 0 -4px 20px rgba(13, 31, 60, .07);
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --nav-h: 60px;
   --top-h: 48px;
 }
@@ -527,3 +528,226 @@ a.pill.backup { text-decoration: none; background: var(--warn-bg); color: var(--
 .done-btns .btn { gap: 8px; }
 @media (min-width: 560px) { .done-btns { grid-template-columns: 1fr 1fr; } }
 @media (max-height: 560px) { .done-amt { font-size: 2.25rem; } .done-big { padding: var(--s2); } }
+
+/* ---------- Ulat (v1.7): the three parts, cards with icons. Blue = benta, green = pera / kita, orange = gastos, red = utang ---------- */
+:root { --blue: #1d5fa8; --blue-bg: #e6f0fb; --green: #0b7a6f; --green-bg: #dff3f0; --orange: #a35200; --orange-bg: #fdefdc; --red: #b3261e; --red-bg: #fbe4e2; }
+.tone-blue { --tone: var(--blue); --tone-bg: var(--blue-bg); }
+.tone-green { --tone: var(--green); --tone-bg: var(--green-bg); }
+.tone-orange { --tone: var(--orange); --tone-bg: var(--orange-bg); }
+.tone-red { --tone: var(--red); --tone-bg: var(--red-bg); }
+
+/* Dashboard | Buong Kita at Benta | Mga Gastos: three big buttons, icon above the words */
+.report-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); padding: 0; background: none; border: 0; border-radius: 0; }
+.report-switch .seg-link { flex-direction: column; gap: 4px; min-height: 64px; padding: 8px 4px; margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink-soft); font-size: .8125rem; font-weight: 700; line-height: 1.15; text-align: center; }
+.report-switch .seg-link.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+.kgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s3); }
+.kgrid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.kgrid.three .kcard { padding: 8px 8px 10px; border-left-width: 3px; }
+.kgrid.three .kcard-ic { width: 34px; height: 34px; border-radius: 10px; }
+.kgrid.three .kcard-ic .icon { width: 20px; height: 20px; }
+.kgrid.three .kcard-label { font-size: .8125rem; }
+.kgrid.three .kcard-val { font-size: clamp(1rem, 4.8vw, 1.5rem); }
+.kcard, .catcard { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: var(--s3); text-align: left; background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--tone, var(--line-strong)); border-radius: var(--radius); box-shadow: var(--shadow); color: var(--ink); }
+.kcard.wide { grid-column: 1 / -1; }
+.kcard-ic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 12px; background: var(--tone-bg, var(--foam)); color: var(--tone, var(--ink-soft)); }
+.kcard-label { font-size: .9375rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
+.kcard-val { max-width: 100%; font-size: clamp(1.3rem, 6vw, 1.75rem); font-weight: 800; line-height: 1.15; color: var(--abyss); overflow-wrap: anywhere; }
+.kcard-hint { font-size: .8125rem; line-height: 1.25; color: var(--ink-soft); }
+.kcard.incomplete .kcard-val { font-size: 1.125rem; color: var(--warn); }
+.kcard.neg .kcard-val, .kcard.tone-red:not(.calm) .kcard-val { color: var(--red); }
+.kcard.calm .kcard-val { color: var(--abyss); }
+
+/* Cash | Online amounts (tap one to see only those sales) */
+.mrow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.mcard { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; text-align: left; background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius); color: var(--ink); }
+.mcard.on { background: var(--brand-soft); border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+.mcard-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.mcard-label { font-size: .8125rem; font-weight: 700; color: var(--ink-soft); }
+.mcard-text .num { font-size: 1.0625rem; overflow-wrap: anywhere; }
+.chip-n { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--foam); color: var(--ink); font-size: .75rem; line-height: 20px; }
+.chip.on .chip-n { background: rgba(255, 255, 255, .25); color: #fff; }
+.list-head { align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.list-head h3 { margin: 0; }
+.list-head .btn { gap: 6px; }
+
+/* Mga Gastos: a card for each type */
+.catgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s2); }
+.catcard { --tone: var(--orange); --tone-bg: var(--orange-bg); }
+.catcard.none { opacity: .62; }
+.catcard.on { background: var(--orange-bg); border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); opacity: 1; }
+.catcard .kcard-val { font-size: 1.25rem; }
+
+/* graph bar colours */
+.hbar.blue { background: var(--blue); }
+.hbar.green { background: var(--green); }
+.hbar.orange { background: var(--orange); }
+.hbar.red { background: var(--red); }
+
+/* Online with no QR saved yet: a clearly labelled, greyed sample that cannot be confirmed */
+.qr-sample { display: flex; align-items: flex-start; gap: 8px; width: 100%; margin: 0; padding: 10px; border-radius: var(--radius-sm); background: var(--bad-bg); color: var(--bad); font-size: .9375rem; font-weight: 800; line-height: 1.3; }
+.qr-sample .icon { flex: 0 0 auto; margin-top: 1px; }
+.qr-img.sample { opacity: .5; filter: grayscale(1); }
+.qr-box.is-sample { border-style: dashed; border-color: var(--bad); }
+/* the date row must never push "Taon" off the edge on a small phone */
+.datebar .segmented { grid-auto-columns: minmax(0, 1fr); min-width: 0; }
+.datebar .seg-btn { min-width: 0; padding: 0 2px; font-size: .9375rem; }
+@media (max-width: 360px) { .datebar { grid-template-columns: minmax(0, 1fr) 46px; } }
+
+/* =====================================================================================================
+   PREMIUM LAYER (v1.8). White page, navy accents, soft shadows instead of borders, more air, numbers that stand out.
+   It only changes how things look. Sizes for tapping stay 44px or bigger, text stays 14px or bigger.
+   ===================================================================================================== */
+body { -webkit-font-smoothing: antialiased; letter-spacing: -.003em; }
+h1, h2, h3 { color: var(--abyss); letter-spacing: -.012em; }
+h2 { font-size: 1.3125rem; }
+.num { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.page > * + *, .records > * + * { margin-top: var(--s4); }
+.page, .records { padding: var(--s4) var(--s4) var(--s5); }
+
+/* top bar and bottom tabs: white, one soft shadow */
+.topbar { background: #fff; color: var(--abyss); box-shadow: 0 1px 0 var(--line), 0 4px 16px rgba(13, 31, 60, .04); position: relative; z-index: 2; }
+.brand { font-size: 1.125rem; font-weight: 800; letter-spacing: -.01em; }
+.brand img { border-radius: 9px; }
+.btn.install { background: var(--brand-soft); color: var(--brand); border-color: transparent; font-weight: 700; }
+.tabs { border-top: 0; box-shadow: var(--shadow-up); position: relative; z-index: 2; }
+.tab { color: #7a879b; font-weight: 600; gap: 4px; }
+.tab.on { color: var(--brand); font-weight: 700; }
+.tab.on::before { top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 4px 4px; }
+
+/* buttons */
+.btn { border-radius: var(--radius); font-weight: 700; letter-spacing: -.005em; border-color: var(--brand); box-shadow: 0 1px 2px rgba(13, 31, 60, .12); }
+.btn:active { box-shadow: none; }
+.btn.secondary { background: #fff; color: var(--brand); border-color: var(--line-strong); box-shadow: none; }
+.btn.big { min-height: 54px; font-size: 1.0625rem; }
+.btn:disabled { box-shadow: none; }
+
+/* selectors: a soft grey track, the chosen one is a white card with navy text */
+.seg, .segmented { background: var(--foam); border: 0; border-radius: var(--radius); padding: 4px; gap: 4px; }
+.seg-btn, .seg-link { border-radius: var(--radius-sm); font-weight: 600; color: var(--ink-soft); }
+.seg-btn.on, .seg-link.on { background: #fff; color: var(--brand); font-weight: 800; box-shadow: 0 1px 2px rgba(13, 31, 60, .08), 0 2px 8px rgba(13, 31, 60, .08); }
+.cal-btn { background: var(--foam); border: 0; border-radius: var(--radius); color: var(--ink-soft); }
+.cal-btn.on { background: var(--brand); color: #fff; }
+.datebar { gap: var(--s2); }
+.chip { border: 0; background: var(--foam); color: var(--ink); border-radius: 999px; padding: 0 18px; font-weight: 600; }
+.chip.on { background: var(--brand); color: #fff; }
+.chip.cat { border-radius: var(--radius); }
+.date-input, .text-input { border-color: var(--line-strong); border-radius: var(--radius); }
+.text-input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(23, 53, 107, .14); }
+
+/* the three parts of Ulat */
+.report-switch { gap: var(--s2); }
+.report-switch .seg-link { background: #fff; border: 0; box-shadow: var(--shadow); color: var(--ink-soft); border-radius: var(--radius); min-height: 68px; font-weight: 700; }
+.report-switch .seg-link .icon { color: var(--brand); }
+.report-switch .seg-link.on { background: var(--brand); color: #fff; box-shadow: 0 6px 18px rgba(23, 53, 107, .28); }
+.report-switch .seg-link.on .icon { color: #fff; }
+
+/* cards: no borders, no colour fills, a soft shadow; the number is the star */
+.card, .hero, .summary, .metrics, .folds, .qr-box, .sale-list, .menu-list, .exp-list, .debt-list { border: 0; background: #fff; box-shadow: var(--shadow); border-radius: var(--radius-lg); }
+.error-card { border: 1px solid var(--bad); }
+.kcard, .catcard { border: 0; border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 16px; gap: 4px; }
+.kgrid { gap: var(--s3); }
+.kcard-ic { width: 40px; height: 40px; border-radius: 50%; background: var(--foam); color: var(--tone, var(--brand)); margin-bottom: 6px; }
+.kcard-label { font-size: .9375rem; font-weight: 600; color: var(--ink-soft); }
+.kcard-val { font-size: clamp(1.25rem, 5.8vw, 1.75rem); font-weight: 800; letter-spacing: -.025em; color: var(--abyss); line-height: 1.1; overflow-wrap: normal; white-space: nowrap; max-width: 100%; }
+.kcard-hint { font-size: .875rem; color: var(--ink-soft); margin-top: 2px; }
+.kcard.wide { padding: 20px; }
+.kcard.wide .kcard-val { font-size: clamp(1.75rem, 8vw, 2.5rem); }
+.kgrid.three { gap: var(--s2); }
+.kgrid.three .kcard { padding: 12px 10px 14px; }
+.kgrid.three .kcard-ic { width: 32px; height: 32px; margin-bottom: 4px; }
+.kgrid.three .kcard-ic .icon { width: 18px; height: 18px; }
+.kgrid.three .kcard-label { font-size: .8125rem; }
+.kgrid.three .kcard-val { font-size: clamp(1.0625rem, 5vw, 1.5rem); }
+.catcard { --tone: var(--brand); }
+.catcard .kcard-val { font-size: 1.375rem; }
+.catcard.on { background: var(--brand-soft); box-shadow: inset 0 0 0 2px var(--brand), var(--shadow); }
+.catcard.none { opacity: .55; }
+.mcard { border: 0; background: #fff; box-shadow: var(--shadow); border-radius: var(--radius); color: var(--brand); }
+.mcard.on { background: var(--brand-soft); box-shadow: inset 0 0 0 2px var(--brand), var(--shadow); }
+.mcard-label { font-weight: 600; }
+.mcard-text .num { font-size: 1.1875rem; font-weight: 800; color: var(--abyss); }
+
+/* lists */
+.sale-row, .exp-row, .menu-row, .debt-row { border-bottom-color: var(--line); }
+.sale-row, .exp-row { padding-top: 14px; padding-bottom: 14px; }
+.sale-no { color: var(--ink-soft); font-weight: 700; }
+.sale-total { font-weight: 800; color: var(--abyss); }
+.tag { border-radius: 999px; padding: 2px 10px; }
+.tag.qr, .tag.refunded { background: var(--brand-soft); color: var(--brand); }
+.folds { overflow: hidden; }
+.acc + .acc { border-top-color: var(--line); }
+.acc-sum { min-height: 60px; font-weight: 700; color: var(--abyss); }
+.metrics .metric { border-top-color: var(--line); }
+.metric .stat-val { font-weight: 800; }
+.table th, .table td { border-bottom-color: var(--line); }
+.empty-state { padding: 36px 16px; }
+.list-head h3 { font-size: 1.0625rem; }
+.period-label { font-size: .9375rem; margin: 0; }
+
+/* graphs */
+.chart { border-top-color: var(--line); }
+.hbar-track { height: 8px; border-radius: 4px; background: var(--foam); }
+.hbar { border-radius: 4px; background: var(--brand); }
+.hbar.amber { background: var(--orange); }
+.vchart { border-bottom-color: var(--line-strong); border-top-color: var(--line); }
+.vbar { background: var(--brand); border-radius: 6px 6px 0 0; }
+.vcol:hover .vbar, .vcol.on .vbar { background: var(--abyss); }
+
+/* Benta: food tiles are quiet white cards; the chosen one gets a navy outline */
+.menu-pane { padding: var(--s4); }
+.menu-grid { gap: var(--s3); }
+.food { border: 0; border-radius: var(--radius-lg); box-shadow: var(--shadow); min-height: 100px; }
+.food:active { background: var(--brand-soft); }
+.food.picked { background: var(--brand-soft); box-shadow: inset 0 0 0 2px var(--brand), var(--shadow); }
+.food-name { color: var(--abyss); font-weight: 700; }
+.food-price { color: var(--brand); font-weight: 800; }
+.food.low { box-shadow: inset 0 0 0 1.5px #e3bd57, var(--shadow); }
+.food.out { background: var(--foam); box-shadow: none; }
+.badge { background: var(--brand); box-shadow: 0 2px 6px rgba(13, 31, 60, .25); }
+.order-pane { border-left: 0; box-shadow: -6px 0 24px rgba(13, 31, 60, .06); }
+.order-foot { border-top: 0; box-shadow: 0 -6px 18px rgba(13, 31, 60, .05); }
+.total-amt { color: var(--abyss); letter-spacing: -.02em; }
+.checkbar { border-top: 0; box-shadow: var(--shadow-up); padding: 10px var(--s3); }
+.bar-sum { border: 0; background: var(--foam); border-radius: var(--radius); }
+.bar-total { letter-spacing: -.02em; }
+.step { border: 0; background: var(--foam); border-radius: 50%; color: var(--brand); }
+.step.remove { color: var(--bad); }
+.line { border-bottom-color: var(--line); }
+
+/* pop-ups */
+.sheet-back { background: rgba(13, 31, 60, .5); }
+.sheet { border-radius: 24px 24px 0 0; box-shadow: 0 -10px 40px rgba(13, 31, 60, .2); }
+@media (min-width: 640px) and (min-height: 560px) { .sheet { border-radius: 24px; } }
+.sheet-body { padding: var(--s4) var(--s4) var(--s5); }
+.due strong { letter-spacing: -.02em; color: var(--abyss); }
+.cash-amt { border: 2px solid var(--brand); background: #fff; border-radius: var(--radius); letter-spacing: -.02em; color: var(--abyss); }
+.key { border: 0; background: var(--foam); border-radius: var(--radius); box-shadow: none; color: var(--abyss); }
+.key:active { background: var(--mist); }
+.change { border-radius: var(--radius); background: var(--foam); }
+.utang-box { background: var(--foam); border-radius: var(--radius); }
+.utang-box .label { color: var(--ink-soft); }
+.detail-line { border-bottom-color: var(--line); }
+.qr-box { padding: var(--s4); }
+.qr-preview { border-color: var(--line-strong); border-radius: var(--radius); }
+.unpaid-sale, .refund-item { border-bottom-color: var(--line); }
+.kv { border-top-color: var(--line); }
+
+/* notes and messages: quiet */
+.note, .note.bad { border-radius: var(--radius); }
+.toast { background: var(--abyss); border-radius: var(--radius); }
+
+/* PIN screen */
+.pin-dot { border-color: var(--brand); }
+.pin-dot.on { background: var(--brand); }
+.code-box { border-color: var(--line-strong); border-radius: var(--radius); }
+
+/* Home */
+.home { background: linear-gradient(180deg, rgba(13, 31, 60, .72) 0%, rgba(13, 31, 60, .06) 32%, rgba(13, 31, 60, .1) 58%, rgba(13, 31, 60, .82) 100%), url("/img/home.jpg") center 38% / cover no-repeat, #0d1f3c; }
+.home h1, .home h2 { color: #fff; }
+
+/* a number that is too long for a small card gets a smaller size instead of breaking in the middle */
+@media (max-width: 400px) { .kgrid:not(.three) .kcard-val { font-size: 1.25rem; } .kgrid:not(.three) .kcard { padding: 14px; } }
+.kcard-hint { overflow-wrap: anywhere; }
+.period-row { align-items: center; }
+#chart-compare { padding: var(--s4); background: #fff; border: 0; border-radius: var(--radius-lg); box-shadow: var(--shadow); }

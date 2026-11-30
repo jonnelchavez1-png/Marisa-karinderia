@@ -1,26 +1,27 @@
 // App shell: header, the 4 always-visible tabs (Benta, Pagkain, Ulat, Setting), offline note, install button, service worker.
 import { h, toast } from './ui.js';
-import { openDb, setMeta, getMeta } from './db.js';
+import { openDb, setMeta, getMeta, applyMeatPrice } from './db.js';
 import { backupDue } from './backup.js';
 import { FLASH_KEY, backupTimes } from './backupflow.js';
 import { renderSell } from './sell.js';
 import { renderFoods } from './foods.js';
 import { renderDashboard } from './dashboard.js';
 import { renderRecords } from './records.js';
+import { renderGastos } from './gastos.js';
 import { renderSettings } from './settings.js';
 import { canInstall, onInstallChange, promptInstall } from './install.js';
 import { icon } from './icons.js';
 import { signedIn, showHome } from './home.js';
 import { T, getLang } from './text.js';
 
-// Ulat holds two views: Buod (#/dashboard) and Talaan (#/records). Both old addresses still work.
+// Ulat holds three views: Dashboard (#/dashboard), Buong Kita at Benta (#/records) and Mga Gastos (#/expenses). The old addresses still work.
 const TABS = [
   { id: 'sell', label: T.tabs.sell, icon: 'sell', render: renderSell },
   { id: 'foods', label: T.tabs.foods, icon: 'foods', render: renderFoods },
   { id: 'dashboard', label: T.tabs.report, icon: 'report', render: renderDashboard },
   { id: 'settings', label: T.tabs.settings, icon: 'settings', render: renderSettings },
 ];
-const VIEWS = { sell: TABS[0], foods: TABS[1], dashboard: TABS[2], records: { ...TABS[2], render: renderRecords }, settings: TABS[3] };
+const VIEWS = { sell: TABS[0], foods: TABS[1], dashboard: TABS[2], records: { ...TABS[2], render: renderRecords }, expenses: { ...TABS[2], render: renderGastos }, settings: TABS[3] };
 
 document.documentElement.lang = getLang() === 'en' ? 'en' : 'fil';
 const app = document.getElementById('app');
@@ -88,6 +89,7 @@ window.addEventListener('hashchange', route);
   view.replaceChildren(h('p', { class: 'muted loading' }, T.loading));
   try {
     await openDb();
+    await applyMeatPrice(); // meat ulam: one standard price, ₱60 (only if still at the old starter price)
     if ((await getMeta('installedAt')) === undefined) await setMeta('installedAt', Date.now()); // the 30 days are counted from the first use
     try { const msg = sessionStorage.getItem(FLASH_KEY); if (msg) { sessionStorage.removeItem(FLASH_KEY); setTimeout(() => toast(msg, 'ok'), 400); } } catch { /* fine */ }
     // Ask the phone/tablet not to clear our data when it runs low on space.

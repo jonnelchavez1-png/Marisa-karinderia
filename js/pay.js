@@ -11,7 +11,7 @@ const QUICK = [50, 100, 200, 500, 1000];   // part payments (utang)
 const CASH_QUICK = [100, 500, 1000];       // cash shortcuts: always these three
 
 // totalC: amount due in centavos.
-// qr: { label, img } when the owner saved a payment QR: then a "QR" choice shows (pay everything by QR, no cash typed).
+// qr: { label, img } when the owner saved a payment QR. The "Online" choice ALWAYS shows. With no saved QR it shows a labelled SAMPLE picture and cannot be confirmed.
 // confirm({ cashC, customer, phone, method, via }, { show }): async, saves the sale. Then it either closes the sheet or calls show(node) to put the "saved" window in this same sheet.
 // customers: people who owed before (names for suggestions, phone numbers).
 export function openPayment(totalC, confirm, { customers = [], qr = null } = {}) {
@@ -45,13 +45,17 @@ export function openPayment(totalC, confirm, { customers = [], qr = null } = {})
 
   const modeBtn = (id, ic, text, on) => h('button', { class: 'seg-btn' + (on ? ' on' : ''), type: 'button', id: 'mode-' + id, 'aria-pressed': String(!!on), onclick: () => setMode(id) }, icon(ic, 22), h('span', null, text));
   const fullBtn = modeBtn('cash', 'cash', T.pay.modeFull, true);
-  const qrBtn = qr ? modeBtn('qr', 'qr', T.pay.modeQr, false) : null;
+  const sample = !qr; // no real QR saved yet: only a labelled sample is shown, and it can never be confirmed
+  const shown = qr || { label: '', img: '/img/sample-qr.png' };
+  const qrBtn = modeBtn('qr', 'qr', T.pay.modeQr, false);
   const utangBtn = modeBtn('utang', 'utang', T.pay.modeUtang, false);
 
-  const qrBox = qr ? h('div', { class: 'qr-box', id: 'qr-box', hidden: true },
-    h('p', { class: 'qr-ask' }, T.pay.qrAsk(fmt(totalC))),
-    h('img', { class: 'qr-img', src: qr.img, alt: T.pay.qrAlt }),
-    qr.label ? h('strong', { class: 'qr-name' }, qr.label) : null) : null;
+  const qrBox = h('div', { class: 'qr-box' + (sample ? ' is-sample' : ''), id: 'qr-box', hidden: true },
+    sample ? h('p', { class: 'qr-sample', role: 'alert' }, icon('alert', 20), h('span', null, T.pay.qrSample)) : h('p', { class: 'qr-ask' }, T.pay.qrAsk(fmt(totalC))),
+    h('img', { class: 'qr-img' + (sample ? ' sample' : ''), src: shown.img, alt: sample ? T.pay.qrSampleAlt : T.pay.qrAlt }),
+    sample ? h('p', { class: 'qr-ask' }, T.pay.qrSampleNote) : null,
+    sample ? h('button', { class: 'btn secondary small', type: 'button', id: 'qr-setup', onclick: () => { window.addEventListener('popstate', () => { location.hash = '#/settings'; }, { once: true }); closeTopSheet(); } }, T.pay.qrSetup) : null,
+    !sample && shown.label ? h('strong', { class: 'qr-name' }, shown.label) : null);
   const cashLabelEl = h('div', { class: 'label' }, T.pay.cashLabel);
   const keys = keypadEl(press);
 
@@ -61,7 +65,7 @@ export function openPayment(totalC, confirm, { customers = [], qr = null } = {})
     byQr = next === 'qr';
     for (const [b, on] of [[fullBtn, next === 'cash'], [qrBtn, byQr], [utangBtn, utang]]) if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
     utangBox.hidden = !utang;
-    if (qrBox) qrBox.hidden = !byQr;
+    qrBox.hidden = !byQr;
     for (const el of [cashLabelEl, cashEl, quickRow, keys]) el.hidden = byQr; // no cash is typed when they pay by QR
     renderQuick();
     paint();
@@ -81,7 +85,12 @@ export function openPayment(totalC, confirm, { customers = [], qr = null } = {})
     cashEl.textContent = '₱ ' + (cash || '0');
     const who = cleanName(name);
     let ready;
-    if (byQr) {
+    if (byQr && sample) {
+      changeEl.className = 'change short';
+      changeEl.textContent = T.pay.qrNeedSet;
+      confirmBtn.textContent = T.pay.qrConfirm;
+      ready = false;
+    } else if (byQr) {
       changeEl.className = 'change verify';
       changeEl.replaceChildren(icon('alert', 20), h('span', null, T.pay.qrHint(fmt(totalC))));
       confirmBtn.textContent = T.pay.qrConfirm;
@@ -114,12 +123,12 @@ export function openPayment(totalC, confirm, { customers = [], qr = null } = {})
   }
 
   async function go() {
-    if (busy || confirmBtn.disabled) return;
+    if (busy || confirmBtn.disabled || (byQr && sample)) return;
     busy = true;
     paint();
     try {
       await confirm(byQr
-        ? { cashC: totalC, customer: '', phone: '', method: 'qr', via: qr.label || '' }
+        ? { cashC: totalC, customer: '', phone: '', method: 'qr', via: shown.label || '' }
         : { cashC: cashC(), customer: utang ? cleanName(name) : '', phone: utang ? phone : '' }, { show });
     } catch (e) {
       busy = false;

@@ -17,6 +17,7 @@ export function plain(centavos) {
 // 1250 -> "₱12.50", 6000 -> "₱60", 100000 -> "₱1,000"
 export function fmt(centavos) {
   const n = Math.round(centavos);
+  if (n < 0) return '−' + fmt(-n); // a loss reads "−₱667.50", not "₱-667.50"
   const pesos = Math.floor(n / 100).toLocaleString('en-PH');
   const rest = n % 100;
   return '₱' + pesos + (rest ? '.' + String(rest).padStart(2, '0') : '');

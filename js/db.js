@@ -23,13 +23,13 @@ const DB_VERSION = 2;
 export const DEFAULT_MENU = [
   ['Regular Ulam', 6000, 'ulam'],
   ['Kanin', 4500, 'kanin'],
-  ['Sinigang', 7000, 'ulam'],
-  ['Bulalo', 7000, 'ulam'],
-  ['Nilaga', 7000, 'ulam'],
-  ['Adobo', 7000, 'ulam'],
-  ['Menudo', 7000, 'ulam'],
-  ['Kaldereta', 8000, 'ulam'],
-  ['Tinola', 7000, 'ulam'],
+  ['Sinigang', 6000, 'ulam'],
+  ['Bulalo', 6000, 'ulam'],
+  ['Nilaga', 6000, 'ulam'],
+  ['Adobo', 6000, 'ulam'],
+  ['Menudo', 6000, 'ulam'],
+  ['Kaldereta', 6000, 'ulam'],
+  ['Tinola', 6000, 'ulam'],
   ['Pritong Isda', 6000, 'ulam'],
   ['Ginisang Gulay', 5000, 'ulam'],
   ['Pinakbet', 5000, 'ulam'],
@@ -266,6 +266,24 @@ export function setSoldOut(id, soldOut) {
     const out = { ...upgradeMenuItem(row), soldOut: !!soldOut };
     await rq(store.put(out));
     return out;
+  });
+}
+
+// One standard price for the meat ulam: ₱60 (the gulay stay ₱50). Runs once on a device that already has a menu.
+// Only a food that is STILL at its old starter price is changed, so a price the owner typed is never touched.
+const OLD_MEAT_PRICE = { sinigang: 7000, bulalo: 7000, nilaga: 7000, adobo: 7000, menudo: 7000, kaldereta: 8000, tinola: 7000 };
+export function applyMeatPrice() {
+  return run(['menu', 'meta'], 'readwrite', async (t) => {
+    const meta = t.objectStore('meta');
+    if (await rq(meta.get('meat60'))) return 0;
+    const store = t.objectStore('menu');
+    let n = 0;
+    for (const m of await rq(store.getAll())) {
+      const old = OLD_MEAT_PRICE[String(m.name).trim().toLowerCase()];
+      if (old && m.priceC === old) { await rq(store.put({ ...m, priceC: 6000 })); n += 1; }
+    }
+    await rq(meta.put({ key: 'meat60', value: 1 }));
+    return n;
   });
 }
 

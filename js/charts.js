@@ -32,7 +32,7 @@ export function barList({ title, rows, tone = 'tide', id }) {
     rows.length ? h('div', { class: 'hbars' }, rows.map((r) =>
       h('div', { class: 'hrow', 'data-key': r.key || r.label },
         h('div', { class: 'hrow-top' }, h('span', { class: 'hrow-label' }, r.label), h('strong', { class: 'num' }, r.valueText)),
-        h('div', { class: 'hbar-track' }, sized(h('span', { class: 'hbar ' + tone }), Math.max(2, Math.round((r.value / max) * 100)))),
+        h('div', { class: 'hbar-track' }, sized(h('span', { class: 'hbar ' + (r.tone || tone) }), Math.max(2, Math.round((r.value / max) * 100)))),
         r.note ? h('small', { class: 'muted' }, r.note) : null)))
       : h('p', { class: 'empty-state' }, T.dash.chartNone));
 }
