@@ -1,0 +1,40 @@
+/* Service worker: saves the whole app on the device so it opens with no internet.
+   All files are saved together under one version name, so old and new files never get mixed.
+   WHEN YOU CHANGE ANY APP FILE: change VERSION below (and add new files to SHELL). The tests check this list. */
+const VERSION = 'marisa-1.6.0-pay2';
+const SHELL = [
+  '/', '/index.html', '/manifest.webmanifest', '/favicon.svg',
+  '/css/style.css', '/css/paper-58.css', '/css/paper-80.css', '/css/paper-a4.css',
+  '/js/app.js', '/js/backup.js', '/js/backupflow.js', '/js/charts.js', '/js/csv.js', '/js/dashboard.js', '/js/dates.js', '/js/db.js', '/js/done.js', '/js/home.js', '/js/expenses.js', '/js/foods.js', '/js/icons.js', '/js/install.js', '/js/keypad.js', '/js/menu.js', '/js/money.js', '/js/pay.js', '/js/pin.js', '/js/print.js', '/js/qr.js', '/js/reason.js', '/js/receive.js', '/js/records.js', '/js/refund.js', '/js/reportnav.js', '/js/sales.js', '/js/sell.js', '/js/settings.js', '/js/stats.js', '/js/text-en.js', '/js/text-taglish.js', '/js/text.js', '/js/ui.js',
+  '/img/home.jpg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/icons/apple-touch-icon.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    // cache: 'reload' = always fetch fresh copies, never the browser's older saved ones
+    await cache.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(VERSION);
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    if (req.mode === 'navigate') return (await cache.match('/index.html')) || fetch(req);
+    try { return await fetch(req); } catch { return new Response('', { status: 504 }); }
+  })());
+});
