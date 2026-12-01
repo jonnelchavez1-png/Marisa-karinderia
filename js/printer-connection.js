@@ -9,7 +9,7 @@ export function onPrinterChange(fn) { listeners.add(fn); return () => listeners.
 
 if (typeof navigator !== 'undefined' && navigator.serial) {
   navigator.serial.addEventListener('disconnect', (event) => {
-    if (activePort && event.target === activePort) {
+    if (activePort && event.port === activePort) {
       activePort = null;
       notify('lost');
     }
