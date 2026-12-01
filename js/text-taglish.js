@@ -60,8 +60,8 @@ export const TAGLISH = {
 
   dash: {
     title: 'Dashboard',
-    filters: { today: 'Today', yesterday: 'Kahapon', week: 'This Week', month: 'This Month', year: 'This Year', custom: 'Pumili ng Date' },
-    seg: { today: 'Today', week: 'Week', month: 'Month', year: 'Year' },
+    filters: { today: 'Today', yesterday: 'Yesterday', month: 'Month', year: 'Year', custom: 'Date Range' },
+    seg: { yesterday: 'Yesterday', today: 'Today', month: 'Month', year: 'Year' },
     segLabel: 'Period',
     calendar: 'Pumili ng date',
     pickTitle: 'Piliin ang date',
