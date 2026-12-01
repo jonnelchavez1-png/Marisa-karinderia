@@ -7,7 +7,6 @@ import { fmt } from './money.js';
 import { getMenu, saveSale, getCustomers, localParts } from './db.js';
 import { FOOD_CATS, foodState } from './sales.js';
 import { openPayment } from './pay.js';
-import { getPrintCfg, printReceipt } from './print.js';
 import { getQr } from './qr.js';
 import { saleDoneNode } from './done.js';
 import { T } from './text.js';
@@ -50,7 +49,6 @@ export async function renderSell(root) {
   const lines = () => [...order].map(([id, qty]) => ({ m: byId.get(id), qty }));
   const total = () => lines().reduce((sum, l) => sum + l.m.priceC * l.qty, 0);
 
-  const badges = new Map();
   const usedCats = FOOD_CATS.filter((c) => menu.some((m) => (m.cat || 'ulam') === c));
   if (catFilter !== 'all' && !usedCats.includes(catFilter)) catFilter = 'all';
   const grid = h('div', { class: 'menu-grid' });
@@ -67,27 +65,18 @@ export async function renderSell(root) {
   function drawGrid() {
     const q = search.trim().toLowerCase();
     const shown = menu.filter((m) => (catFilter === 'all' || (m.cat || 'ulam') === catFilter) && (!q || m.name.toLowerCase().includes(q)));
-    badges.clear();
     grid.replaceChildren(...(shown.length ? shown.map((m) => {
       const state = foodState(m);
-      const badge = h('span', { class: 'badge', 'aria-hidden': 'true' });
-      badges.set(m.id, badge);
       const note = state === 'out' ? T.sell.out : m.stock != null ? (state === 'low' ? T.sell.stockLow(m.stock) : T.sell.stockLeft(m.stock)) : '';
-      return h('button', { class: 'food' + (state === 'out' ? ' out' : state === 'low' ? ' low' : ''), type: 'button', 'data-id': m.id, 'aria-disabled': state === 'out' ? 'true' : null, onclick: () => add(m.id, 1) },
-        badge,
+      return h('button', { class: 'food' + (state === 'out' ? ' out' : state === 'low' ? ' low' : ''), type: 'button', 'data-id': m.id, 'aria-disabled': state === 'out' ? 'true' : null, onclick: () => selectProduct(m.id) },
         h('span', { class: 'food-name' }, m.name),
         h('span', { class: 'food-price num' }, fmt(m.priceC)),
         note ? h('span', { class: 'food-stock' }, note) : null);
     }) : [h('p', { class: 'muted empty-state' }, menu.length ? T.sell.noMatch : T.sell.noFoods)]));
-    paintBadges();
   }
 
-  function paintBadges() {
-    for (const [id, badge] of badges) {
-      const q = order.get(id) || 0;
-      badge.textContent = q ? String(q) : '';
-      badge.parentElement.classList.toggle('picked', q > 0);
-    }
+  function paintPicked() {
+    for (const card of grid.querySelectorAll('.food')) card.classList.toggle('picked', order.has(card.dataset.id));
   }
 
   const list = h('div', { class: 'order-list' });
@@ -103,6 +92,12 @@ export async function renderSell(root) {
     barClear,
     barPay);
   const clearBtn = h('button', { class: 'btn secondary big', type: 'button', onclick: clearOrder }, T.sell.clear);
+
+  function selectProduct(id) {
+    // A product card selects the item once. Change its quantity only in the Order Summary.
+    if (order.has(id)) return;
+    add(id, 1);
+  }
 
   function add(id, delta) {
     const m = byId.get(id);
@@ -133,7 +128,7 @@ export async function renderSell(root) {
   let sheetTotal = null;
 
   function paint() {
-    paintBadges();
+    paintPicked();
     list.replaceChildren(...lineRows());
     if (sheetList) { sheetList.replaceChildren(...lineRows()); sheetTotal.textContent = fmt(total()); }
     totalEl.textContent = fmt(total());
@@ -200,7 +195,6 @@ export async function renderSell(root) {
       if (res.duplicate) { closeTopSheet(); return; } // the same payment screen already saved this sale
       show(saleDoneNode(res, { totalC, cashC, method })); // the "saved" window: big sukli, print, DONE
       // optional: print the receipt by itself (Setting > Printer). A printing problem never undoes the sale.
-      getPrintCfg().then((c) => c.auto && printReceipt(res.no)).catch(() => toast(T.print.failed, 'bad'));
     }, { customers, qr });
   }
 

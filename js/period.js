@@ -7,7 +7,7 @@ import { getSales, getExpenses, localParts } from './db.js';
 import { T } from './text.js';
 
 const state = { period: 'today', custom: { from: '', to: '' } };
-const SEGMENTS = ['today', 'week', 'month', 'year'];
+const SEGMENTS = ['yesterday', 'today', 'month', 'year'];
 
 // { today, from, to, bad, all }  bad = the "from" date is after the "to" date
 export async function currentRange() {
@@ -34,7 +34,7 @@ export function dateBar(r, refresh) {
   const segs = h('div', { class: 'segmented', role: 'group', 'aria-label': T.dash.segLabel }, SEGMENTS.map((p) =>
     h('button', { class: 'seg-btn' + (state.period === p ? ' on' : ''), type: 'button', 'data-period': p, 'aria-pressed': String(state.period === p),
       onclick: () => { state.period = p; refresh(); } }, T.dash.seg[p])));
-  const calOn = ['yesterday', 'custom', 'all'].includes(state.period);
+  const calOn = state.period === 'custom';
   const calBtn = h('button', { class: 'cal-btn' + (calOn ? ' on' : ''), type: 'button', id: 'pick-date', 'aria-label': T.dash.calendar, 'aria-pressed': String(calOn),
     onclick: () => openDatePicker(r, refresh) }, icon('calendar', 22));
   return h('div', { class: 'datebar' }, segs, calBtn);
@@ -50,7 +50,7 @@ function openDatePicker(r, refresh) {
   openSheet(
     h('div', { class: 'sheet-body stack' },
       h('div', { class: 'row between' }, h('h2', null, T.dash.pickTitle), h('button', { class: 'btn secondary small', type: 'button', onclick: closeTopSheet }, T.common.close)),
-      h('div', { class: 'row wrap' }, quick('yesterday', T.dash.filters.yesterday), quick('all', T.dash.allDates)),
+      h('div', { class: 'row wrap' }, quick('yesterday', T.dash.filters.yesterday)),
       h('div', { class: 'row wrap dates' },
         h('label', { class: 'field' }, h('span', { class: 'label' }, T.dash.from), fromIn),
         h('label', { class: 'field' }, h('span', { class: 'label' }, T.dash.to), toIn)),
