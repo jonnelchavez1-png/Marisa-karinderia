@@ -79,13 +79,7 @@ function receiptLines(root) {
 
 export async function sendReceiptToPrinter(node) {
   if (!printerConnected()) return false;
-  const raw = (node && (node.innerText || node.textContent) || '')
-    .replace(/\r/g, '')
-    .split('\n')
-    .flatMap((line) => wrapLine(line))
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  const raw = receiptLines(node);
   const body = new TextEncoder().encode(raw + '\n\n\n');
   const bytes = new Uint8Array(2 + body.length + 1);
   bytes.set([0x1b, 0x40], 0); // ESC @: initialize printer
