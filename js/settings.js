@@ -33,18 +33,18 @@ export async function renderSettings(root) {
 
   const installCard = (() => {
     if (isInstalled()) return h('p', null, S.installed);
-    if (canInstall()) {
-      return h('div', { class: 'stack' },
-        h('p', null, S.installText),
-        h('button', { class: 'btn big', type: 'button', onclick: async () => {
+    return h('div', { class: 'stack' },
+      h('p', null, S.installText),
+      h('button', { class: 'btn big wide', type: 'button', onclick: async () => {
+        if (canInstall()) {
           const r = await promptInstall();
           if (r === 'accepted') toast(S.installing, 'ok');
-        } }, S.installBtn));
-    }
-    if (isIos()) return h('p', null, S.ios);
-    return h('p', null, S.manual);
+        } else {
+          toast(isIos() ? S.ios : S.manual);
+        }
+      } }, S.installBtn),
+      h('p', { class: 'muted small' }, S.manual));
   })();
-
 
   // ----- backup, restore -----
   const times = await backupTimes();
