@@ -10,7 +10,7 @@ import { downloadBackup, restoreFlow, resetFlow, backupTimes, niceStamp } from '
 import { signOut } from './home.js';
 import { getQr, saveQr, clearQr, pictureToQr } from './qr.js';
 import { getPrintCfg, savePrintCfg, cleanCfg, printNode, testNode, PAPERS } from './print.js';
-import { serialPrintingAvailable, printerConnected, printerLabel, connectPrinter, disconnectPrinter } from './printer-connection.js';
+import { serialPrintingAvailable, printerConnected, connectPrinter, disconnectPrinter } from './printer-connection.js';
 import { T, getLang, setLang, LANGS } from './text.js';
 
 export { APP_VERSION };
