@@ -14,9 +14,17 @@ const newUid = () => (crypto.randomUUID ? crypto.randomUUID() : 'p' + Date.now()
 export function openReceive({ target, who, owedC, onDone }) {
   let text = '';
   let busy = false;
+  let method = 'cash';
   const uid = newUid(); // one id for this screen: tapping Confirm twice can only receive the money once
   const amountC = () => toCentavos(text) || 0;
 
+  const cashMethodBtn = h('button', { class: 'btn secondary selected', type: 'button', onclick: () => { if (!busy) { method = 'cash'; paintMethod(); } } }, T.receive.cash);
+  const qrMethodBtn = h('button', { class: 'btn secondary', type: 'button', onclick: () => { if (!busy) { method = 'qr'; paintMethod(); } } }, T.receive.qr);
+  const methodRow = h('div', { class: 'quick-row', role: 'group', 'aria-label': T.receive.method }, cashMethodBtn, qrMethodBtn);
+  function paintMethod() {
+    cashMethodBtn.className = method === 'cash' ? 'btn secondary selected' : 'btn secondary';
+    qrMethodBtn.className = method === 'qr' ? 'btn secondary selected' : 'btn secondary';
+  }
   const amountEl = h('div', { class: 'cash-amt num', 'aria-live': 'polite' });
   const noteEl = h('div', { class: 'change', role: 'status' });
   const okBtn = h('button', { class: 'btn big wide', type: 'button', onclick: go }, T.receive.confirm);
@@ -39,7 +47,7 @@ export function openReceive({ target, who, owedC, onDone }) {
     paint();
     const amount = amountC();
     try {
-      const res = await receivePayment({ ...target, amountC: amount, uid });
+      const res = await receivePayment({ ...target, amountC: amount, method, uid });
       closeAllSheets();
       if (res.duplicate) toast(T.receive.nothing);
       else toast(T.receive.ok(fmt(amount), res.who || who, res.owedAfter > 0 ? fmt(res.owedAfter) : ''), 'ok');
@@ -65,6 +73,8 @@ export function openReceive({ target, who, owedC, onDone }) {
         h('h2', null, T.receive.title(who)),
         h('button', { class: 'btn secondary', type: 'button', onclick: () => { if (!busy) closeTopSheet(); } }, T.common.back)),
       h('div', { class: 'due' }, h('span', null, T.receive.owes), h('strong', { class: 'num' }, fmt(owedC))),
+      h('div', { class: 'label' }, T.receive.method),
+      methodRow,
       h('div', { class: 'label' }, T.receive.amountLabel),
       amountEl,
       h('div', { class: 'quick-row' }, quick),

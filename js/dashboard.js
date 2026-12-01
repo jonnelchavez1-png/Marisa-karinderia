@@ -43,7 +43,7 @@ export async function renderDashboard(root) {
     hint ? h('small', { class: 'kcard-hint' }, hint) : null);
   const cards = h('div', { class: 'kgrid' },
     card('sales', 'blue', 'sell', C.sales, fmt(st.salesC), S.sales),
-    card('cash', 'green', 'cash', C.cash, fmt(st.cashC), st.qrC > 0 ? S.split(fmt(st.cashOnlyC), fmt(st.qrC)) : S.cashAll),
+    card('cash', 'green', 'cash', C.cash, fmt(st.cashC), (st.qrC !== 0 || st.unclassifiedC !== 0) ? S.split(fmt(st.cashOnlyC), fmt(st.qrC), fmt(st.unclassifiedC || 0)) : S.cashAll),
     card('expenses', 'orange', 'wallet', C.expenses, fmt(st.expensesC), ''),
     card('net', 'green', 'trend', C.net, netTxt, S.net, st.netC == null ? 'incomplete' : st.netC < 0 ? 'neg' : ''),
     card('count', 'blue', 'receipt', C.count, String(st.count), S.items(st.items)),
@@ -202,7 +202,7 @@ async function showCustomer(g, today, refresh) {
           h('button', { class: 'btn secondary small', type: 'button', onclick: () => openReceive({ target: { saleNo: s.no }, who: g.name, owedC: s.balanceC, onDone: refresh }) }, T.dash.payThis)))),
       pays.length ? h('h3', null, T.dash.history) : null,
       pays.length ? h('div', null, pays.slice(0, 20).map((p) =>
-        h('div', { class: 'kv' }, h('span', null, niceDate(p.date) + ' · ' + niceTime(p.time)), h('strong', { class: 'num' }, fmt(p.amountC))))) : null),
+        h('div', { class: 'kv' }, h('span', null, niceDate(p.date) + ' · ' + niceTime(p.time) + ' · ' + (p.method === 'qr' ? T.records.method.qr : p.method === 'cash' ? T.records.method.cash : T.records.method.other)), h('strong', { class: 'num' }, fmt(p.amountC))))) : null),
     { label: g.name });
 }
 

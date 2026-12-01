@@ -30,9 +30,16 @@ const foot = (cfg) => [hr(), cfg.footer ? h('div', { class: 'rc-center' }, cfg.f
 
 // Cash, Online, Utang (nothing paid) or Hulog (part paid)
 function saleMethodText(sale) {
-  if (sale.method === 'qr') return T.print.methodOnline;
   if (sale.customer && sale.balanceC > 0) return sale.paidC > 0 ? T.print.methodPartial : T.print.methodUtang;
-  return T.print.methodCash;
+  if (sale.method === 'qr') return T.print.methodOnline;
+  if (sale.method === 'cash') return T.print.methodCash;
+  return T.records.method.other;
+}
+
+function saleTenderText(sale) {
+  if (sale.method === 'qr') return T.print.viaQr(sale.via);
+  if (sale.method === 'cash') return T.print.cash;
+  return T.records.method.other;
 }
 
 export function receiptNode(sale, cfg) {
@@ -46,7 +53,7 @@ export function receiptNode(sale, cfg) {
     line(T.print.total, fmt(sale.totalC), 'rc-big'),
     line(T.print.method, saleMethodText(sale)),
     sale.returnedC > 0 ? line(T.print.returned, '−' + fmt(sale.returnedC)) : null,
-    line(sale.method === 'qr' ? T.print.viaQr(sale.via) : T.print.cash, fmt(sale.cashC)),
+    line(saleTenderText(sale), fmt(sale.cashC)),
     sale.changeC > 0 ? line(T.print.change, fmt(sale.changeC)) : null,
     sale.customer ? line(T.print.customer, sale.customer) : null,
     sale.customer ? line(T.print.paid, fmt(sale.paidC)) : null,
@@ -64,7 +71,7 @@ export function summaryNode({ st, owedC, label }, cfg) {
     line(C.sales, fmt(st.salesC), 'rc-big'),
     line(C.count, String(st.count)), line(C.items, String(st.items)),
     hr(),
-    line(C.cash, fmt(st.cashC)), st.qrC > 0 ? line(C.qr, fmt(st.qrC)) : null, line(C.expenses, fmt(st.expensesC)),
+    line(T.records.method.cash, fmt(st.cashOnlyC)), line(T.records.method.qr, fmt(st.qrC)), st.unclassifiedC ? line(T.records.method.other, fmt(st.unclassifiedC)) : null, line(C.expenses, fmt(st.expensesC)),
     line(C.profit, profit), line(C.net, net),
     hr(),
     line(C.owed, fmt(owedC), 'rc-big'),
@@ -89,7 +96,7 @@ export function statementNode({ g, pays, today }, cfg) {
     g.sales.map((s) => [line(`#${s.no} · ${s.date}`, fmt(s.balanceC)), h('div', { class: 'rc-note' }, s.items.map((i) => `${i.name} x${i.qty}`).join(', '))]),
     hr(),
     line(T.print.totalOwed, fmt(g.total), 'rc-big'),
-    pays.length ? [hr(), h('div', { class: 'rc-sub' }, T.print.payments), pays.slice(0, 15).map((p) => line(p.date, fmt(p.amountC)))] : null,
+    pays.length ? [hr(), h('div', { class: 'rc-sub' }, T.print.payments), pays.slice(0, 15).map((p) => line(`${p.date} · ${p.method === 'qr' ? T.records.method.qr : p.method === 'cash' ? T.records.method.cash : T.records.method.other}`, fmt(p.amountC)))] : null,
     foot(cfg));
 }
 

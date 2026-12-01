@@ -751,3 +751,6 @@ h2 { font-size: 1.3125rem; }
 .kcard-hint { overflow-wrap: anywhere; }
 .period-row { align-items: center; }
 #chart-compare { padding: var(--s4); background: #fff; border: 0; border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+
+/* Selected payment method in the utang collection sheet */
+.btn.selected { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }

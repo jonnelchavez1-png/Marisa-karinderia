@@ -128,6 +128,9 @@ export const FIL = {
   },
 
   receive: {
+    method: 'Paraan ng bayad',
+    cash: 'Cash',
+    qr: 'QR',
     title: (name) => `Tumanggap ng bayad kay ${name}`,
     owes: 'Utang',
     amountLabel: 'Halagang tinanggap',
@@ -147,7 +150,7 @@ export const FIL = {
   records: {
     cards: { sales: 'Benta', income: 'Natanggap na Pera', owed: 'Utang Ngayon' },
     methodLabel: 'Paraan ng bayad',
-    method: { cash: 'Cash', qr: 'Online' },
+    method: { cash: 'Cash', qr: 'Online', other: 'Unclassified / Legacy' },
     statusLabel: 'Uri ng benta',
     status: { all: 'Lahat', unpaid: 'May Utang', refund: 'Na-refund', void: 'Na-void' },
     refundLine: (x) => `Na-refund: −${x}`,
@@ -194,7 +197,7 @@ export const FIL = {
     chartCompare: 'Takbo ng Negosyo',
     moreTitle: 'Iba pang bilang',
     cashOnly: 'Cash na Natanggap',
-    short: { net: 'Pagkatapos ng gastos', owed: 'Hindi pa bayad', items: (n) => `${n} pagkain`, sales: 'Pagkatapos ng refund', split: (c, q) => `Cash ${c} · Online ${q}`, cashAll: 'Kasama ang bayad sa utang' },
+    short: { net: 'Pagkatapos ng gastos', owed: 'Hindi pa bayad', items: (n) => `${n} pagkain`, sales: 'Pagkatapos ng refund', split: (c, q, u) => `Cash ${c} · QR ${q}${u && u !== '₱0' ? ` · Unclassified ${u}` : ''}`, cashAll: 'Kasama ang bayad sa utang' },
     title: 'Buod',
     filters: { today: 'Today', yesterday: 'Yesterday', month: 'Month', year: 'Year', custom: 'Date Range' },
     seg: { yesterday: 'Yesterday', today: 'Today', month: 'Month', year: 'Year' },
@@ -258,6 +261,7 @@ export const FIL = {
     csvExpenses: '⬇ CSV ng mga Gastos',
     csvOwed: '⬇ CSV ng mga May Utang',
     csvPayments: '⬇ CSV ng mga Bayad',
+    csvRefunds: '⬇ CSV ng mga Refund',
     owesNow: 'Utang ngayon',
     receivedOn: 'Natanggap',
   },
@@ -573,10 +577,12 @@ export const FIL = {
   },
 
   csv: {
-    sales: ['Blg. ng Benta', 'Petsa', 'Oras', 'Katayuan', 'May Utang', 'Mga Item', 'Kabuuan', 'Naibalik na Halaga', 'Nabayaran', 'Natitira', 'Perang Ibinigay', 'Sukli', 'Na-refund na Pera', 'Paraan ng Bayad'],
+    sales: ['Blg. ng Benta', 'Petsa', 'Oras', 'Katayuan', 'May Utang', 'Mga Item', 'Kabuuan', 'Naibalik na Halaga', 'Nabayaran', 'Natitira', 'Paunang Halagang Natanggap', 'Sukli', 'Na-refund na Pera', 'Cash na Natanggap', 'QR na Natanggap', 'Unclassified na Natanggap', 'Cash na Na-refund', 'QR na Na-refund', 'Unclassified na Na-refund', 'Net Cash', 'Net QR', 'Net Unclassified', 'Paunang Paraan ng Bayad'],
     expenses: ['Petsa', 'Uri', 'Halaga', 'Paalala'],
-    payments: ['Petsa', 'Oras', 'Pangalan', 'Halaga', 'Mga Benta'],
+    payments: ['Petsa', 'Oras', 'Pangalan', 'Halaga', 'Paraan ng Bayad', 'Mga Benta'],
     owed: ['Pangalan', 'Natitirang Utang', 'Bilang ng Benta', 'Pinakamatandang Petsa', 'Telepono'],
+    refunds: ['Petsa', 'Oras', 'Blg. ng Benta', 'Uri', 'Pangalan', 'Mga Item', 'Halaga ng Binalik na Item', 'Cash na Na-refund', 'QR na Na-refund', 'Unclassified na Na-refund', 'Kabuuang Na-refund', 'Dahilan'],
+    refundReturn: 'Return', refundVoid: 'Void',
   },
 };
 

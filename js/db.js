@@ -310,12 +310,13 @@ export function addStarterItems() {
 // The same uid can only be saved once (a double tap cannot take the money twice).
 // Returns { duplicate: true } or { who, owedBefore, owedAfter, applied: [{ no, amountC }] }.
 // owedAfter = everything that person still owes after this payment (all their sales).
-export function receivePayment({ saleNo, ckey, amountC, uid }) {
+export function receivePayment({ saleNo, ckey, amountC, method = 'cash', uid }) {
   return run(['sales', 'payments', 'customers'], 'readwrite', async (t) => {
     const sales = t.objectStore('sales');
     const pays = t.objectStore('payments');
     if (await rq(pays.get(uid))) return { duplicate: true };
     if (!Number.isInteger(amountC) || amountC <= 0) throw new Error('BAD_AMOUNT');
+    if (!['cash', 'qr'].includes(method)) throw new Error('BAD_METHOD');
     let targets;
     if (saleNo != null) {
       const s = await rq(sales.get(saleNo));
@@ -337,14 +338,14 @@ export function receivePayment({ saleNo, ckey, amountC, uid }) {
       s.paidC += pay;
       s.balanceC -= pay;
       s.unpaid = s.balanceC > 0 ? 1 : 0;
-      s.payments = [...(s.payments || []), { uid, ts, date, time, amountC: pay }];
+      s.payments = [...(s.payments || []), { uid, ts, date, time, amountC: pay, method }];
       await rq(sales.put(s));
       applied.push({ no: s.no, amountC: pay });
       left -= pay;
     }
     const known = await rq(t.objectStore('customers').get(targets[0].ckey));
     const who = (known && known.name) || targets[0].customer; // the newest spelling of the name
-    await rq(pays.add({ uid, ckey: targets[0].ckey, name: who, ts, date, time, amountC, applied }));
+    await rq(pays.add({ uid, ckey: targets[0].ckey, name: who, ts, date, time, amountC, method, applied }));
     // what this person still owes in total (even when only one sale was paid)
     const stillOpen = await rq(sales.index('unpaid').getAll(1));
     const owedAfter = stillOpen.filter((s) => s.ckey === targets[0].ckey).reduce((sum, s) => sum + s.balanceC, 0);
@@ -409,6 +410,70 @@ export function setMeta(key, value) {
   return run(['meta'], 'readwrite', (t) => rq(t.objectStore('meta').put({ key, value })));
 }
 
+
+// Infer a legacy sale's tender only when its entire saved collection history is one known method.
+// Mixed or incomplete histories are intentionally not guessed.
+export function inferLegacySaleTenderMethod(sale) {
+  const methods = new Set();
+  const initial = Math.max(0, sale.payC0 || 0);
+  if (initial > 0) methods.add(['cash', 'qr'].includes(sale.method) ? sale.method : 'unknown');
+  for (const p of (sale.payments || [])) {
+    if (!(p.amountC > 0)) continue;
+    methods.add(['cash', 'qr'].includes(p.method) ? p.method : 'unknown');
+  }
+  return methods.size === 1 && (methods.has('cash') || methods.has('qr')) ? [...methods][0] : null;
+}
+
+// Allocate an actual refund proportionally across the remaining tender components.
+// All values are integer centavos; any rounding centavo is assigned by largest remainder.
+export function refundTenderSplit(sale, refundC) {
+  let ambiguousPrior = false;
+  const prior = (sale.returns || []).reduce((a, r) => {
+    if (Number.isInteger(r.cashRefundC) || Number.isInteger(r.qrRefundC) || Number.isInteger(r.unclassifiedRefundC)) {
+      const cash = r.cashRefundC || 0; const qr = r.qrRefundC || 0; const unknown = r.unclassifiedRefundC || 0;
+      if (cash + qr + unknown === (r.refundC || 0)) { a.cash += cash; a.qr += qr; a.unknown += unknown; }
+      else { a.unknown += r.refundC || 0; ambiguousPrior = true; }
+    } else {
+      const method = inferLegacySaleTenderMethod(sale);
+      if (method) a[method] += r.refundC || 0;
+      else { a.unknown += r.refundC || 0; ambiguousPrior = true; }
+    }
+    return a;
+  }, { cash: 0, qr: 0, unknown: 0 });
+  const initial = Math.max(0, sale.payC0 || 0);
+  const gross = {
+    cash: sale.method === 'cash' ? initial : 0,
+    qr: sale.method === 'qr' ? initial : 0,
+    unknown: ['cash', 'qr'].includes(sale.method) ? 0 : initial,
+  };
+  for (const p of (sale.payments || [])) {
+    if (p.method === 'cash') gross.cash += Math.max(0, p.amountC || 0);
+    else if (p.method === 'qr') gross.qr += Math.max(0, p.amountC || 0);
+    else gross.unknown += Math.max(0, p.amountC || 0);
+  }
+  const parts = ambiguousPrior
+    ? { cash: 0, qr: 0, unknown: Math.max(0, gross.cash + gross.qr + gross.unknown - prior.cash - prior.qr - prior.unknown) }
+    : {
+        cash: Math.max(0, gross.cash - prior.cash),
+        qr: Math.max(0, gross.qr - prior.qr),
+        unknown: Math.max(0, gross.unknown - prior.unknown),
+      };
+  const available = parts.cash + parts.qr + parts.unknown;
+  const amount = Math.max(0, refundC);
+  if (!amount) return { cashRefundC: 0, qrRefundC: 0, unclassifiedRefundC: 0 };
+  // Allocate only against documented remaining tender. Any excess (or a refund
+  // with no traceable original tender) stays Unclassified instead of being guessed.
+  const allocatable = Math.min(amount, available);
+  if (!available) return { cashRefundC: 0, qrRefundC: 0, unclassifiedRefundC: amount };
+  const raw = ['cash', 'qr', 'unknown'].map((k) => ({ key: k, exact: allocatable * parts[k] / available }));
+  const out = Object.fromEntries(raw.map(x => [x.key, Math.floor(x.exact)]));
+  const remainder = allocatable - Object.values(out).reduce((a, b) => a + b, 0);
+  raw.sort((a, b) => (b.exact - Math.floor(b.exact)) - (a.exact - Math.floor(a.exact)));
+  for (let i = 0; i < remainder; i++) out[raw[i % raw.length].key]++;
+  out.unknown += amount - allocatable;
+  return { cashRefundC: out.cash, qrRefundC: out.qr, unclassifiedRefundC: out.unknown };
+}
+
 // ---------- refunds and void ----------
 
 // Refund some items of a sale. picks: [{ id, qty }]. reason is required.
@@ -425,6 +490,7 @@ export function returnItems({ saleNo, picks, reason, uid, restock = false }) {
     const sale = raw ? upgradeSale(raw) : null;
     if (!sale || sale.status !== 'ok') throw new Error('NOT_ALLOWED');
     const plan = planReturn(sale, picks);
+    const tender = refundTenderSplit(sale, plan.refundC);
     const ts = Date.now();
     const { date, time } = localParts(ts);
     sale.returnedC += plan.valueC;
@@ -432,10 +498,10 @@ export function returnItems({ saleNo, picks, reason, uid, restock = false }) {
     sale.refundedC += plan.refundC;
     sale.balanceC = plan.owedAfterC;
     sale.unpaid = sale.balanceC > 0 ? 1 : 0;
-    sale.returns = [...sale.returns, { uid, ts, date, time, items: plan.lines, valueC: plan.valueC, refundC: plan.refundC, reason: why, restock: !!restock }];
+    sale.returns = [...sale.returns, { uid, ts, date, time, items: plan.lines, valueC: plan.valueC, refundC: plan.refundC, ...tender, reason: why, restock: !!restock }];
     await rq(sales.put(sale));
     if (restock) await giveStock(t.objectStore('menu'), plan.lines);
-    await rq(refunds.add({ uid, kind: 'return', saleNo, customer: sale.customer, ts, date, time, items: plan.lines, valueC: plan.valueC, costC: plan.costC, refundC: plan.refundC, reason: why }));
+    await rq(refunds.add({ uid, kind: 'return', saleNo, customer: sale.customer, method: null, ...tender, ts, date, time, items: plan.lines, valueC: plan.valueC, costC: plan.costC, refundC: plan.refundC, reason: why }));
     return { no: saleNo, refundC: plan.refundC, valueC: plan.valueC, owedAfterC: plan.owedAfterC, debtCutC: plan.debtCutC };
   });
 }
@@ -457,6 +523,7 @@ export function voidSale({ saleNo, reason, uid }) {
     const ts = Date.now();
     const { date, time } = localParts(ts);
     const refundC = sale.paidC;
+    const tender = refundTenderSplit(sale, refundC);
     sale.status = 'cancelled';
     sale.voidReason = why;
     sale.voidTs = ts;
@@ -467,15 +534,24 @@ export function voidSale({ saleNo, reason, uid }) {
     sale.unpaid = 0;
     await rq(sales.put(sale));
     await giveStock(t.objectStore('menu'), sale.items); // a cancelled sale: the food was not really sold
-    await rq(refunds.add({ uid, kind: 'void', saleNo, customer: sale.customer, ts, date, time, items: [], valueC: 0, costC: 0, refundC, reason: why }));
+    await rq(refunds.add({ uid, kind: 'void', saleNo, customer: sale.customer, method: null, ...tender, ts, date, time, items: [], valueC: 0, costC: 0, refundC, reason: why }));
     return { no: saleNo, refundC };
   });
 }
 
 export function getRefunds(from, to) {
-  return run(['refunds'], 'readonly', async (t) => {
+  return run(['refunds', 'sales'], 'readonly', async (t) => {
     const store = t.objectStore('refunds');
-    return from && to ? rq(store.index('date').getAll(IDBKeyRange.bound(from, to))) : rq(store.getAll());
+    const rows = from && to ? await rq(store.index('date').getAll(IDBKeyRange.bound(from, to))) : await rq(store.getAll());
+    // Older refund rows predate the method field. Resolve their original tender
+    // from the saved sale, including sales outside the selected report period.
+    const sales = t.objectStore('sales');
+    const methods = new Map();
+    return Promise.all(rows.map(async (r) => {
+      if (r.method) return r;
+      if (!methods.has(r.saleNo)) methods.set(r.saleNo, rq(sales.get(r.saleNo)).then((s) => s ? inferLegacySaleTenderMethod(upgradeSale(s)) : null));
+      return { ...r, method: await methods.get(r.saleNo) };
+    }));
   });
 }
 

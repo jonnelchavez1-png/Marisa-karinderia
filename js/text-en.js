@@ -124,6 +124,9 @@ export const EN = {
   },
 
   receive: {
+    method: 'Payment method',
+    cash: 'Cash',
+    qr: 'QR',
     title: (name) => `Receive payment from ${name}`,
     owes: 'Owes',
     amountLabel: 'Amount received',
@@ -142,7 +145,7 @@ export const EN = {
   records: {
     cards: { sales: 'Sales', income: 'Money Received', owed: 'Owed Now' },
     methodLabel: 'Payment method',
-    method: { cash: 'Cash', qr: 'Online' },
+    method: { cash: 'Cash', qr: 'Online', other: 'Unclassified / Legacy' },
     statusLabel: 'Type of sale',
     status: { all: 'All', unpaid: 'Unpaid', refund: 'Refunded', void: 'Voided' },
     refundLine: (x) => `Refunded: −${x}`,
@@ -189,7 +192,7 @@ export const EN = {
     chartCompare: 'How the business is doing',
     moreTitle: 'More numbers',
     cashOnly: 'Cash received',
-    short: { net: 'After expenses', owed: 'Not paid yet', items: (n) => `${n} foods`, sales: 'After refunds', split: (c, q) => `Cash ${c} · Online ${q}`, cashAll: 'Includes utang payments' },
+    short: { net: 'After expenses', owed: 'Not paid yet', items: (n) => `${n} foods`, sales: 'After refunds', split: (c, q, u) => `Cash ${c} · QR ${q}${u && u !== '₱0' ? ` · Unclassified ${u}` : ''}`, cashAll: 'Includes utang payments' },
     title: 'Summary',
     filters: { today: 'Today', yesterday: 'Yesterday', month: 'Month', year: 'Year', custom: 'Date Range' },
     seg: { yesterday: 'Yesterday', today: 'Today', month: 'Month', year: 'Year' },
@@ -253,6 +256,7 @@ export const EN = {
     csvExpenses: '⬇ Expenses CSV',
     csvOwed: '⬇ Who-Owes CSV',
     csvPayments: '⬇ Payments CSV',
+    csvRefunds: '⬇ Refunds CSV',
     owesNow: 'Owes now',
     receivedOn: 'Received',
   },
@@ -568,9 +572,11 @@ export const EN = {
   },
 
   csv: {
-    sales: ['Sale No.', 'Date', 'Time', 'Status', 'Owed By', 'Items', 'Total', 'Value Returned', 'Paid', 'Balance', 'Cash Given', 'Change', 'Money Refunded', 'Paid By'],
+    sales: ['Sale No.', 'Date', 'Time', 'Status', 'Customer', 'Items', 'Total', 'Returned Value', 'Paid', 'Balance', 'Initial Amount Received', 'Change', 'Money Refunded', 'Cash Collected', 'QR Collected', 'Unclassified Collected', 'Cash Refunded', 'QR Refunded', 'Unclassified Refunded', 'Net Cash', 'Net QR', 'Net Unclassified', 'Initial Payment Method'],
     expenses: ['Date', 'Type', 'Amount', 'Note'],
-    payments: ['Date', 'Time', 'Name', 'Amount', 'Sales'],
+    payments: ['Date', 'Time', 'Name', 'Amount', 'Payment Method', 'Sales'],
     owed: ['Name', 'Balance Owed', 'Number of Sales', 'Oldest Date', 'Phone'],
+    refunds: ['Date', 'Time', 'Sale No.', 'Type', 'Customer', 'Items', 'Returned Items Value', 'Cash Refunded', 'QR Refunded', 'Unclassified Refunded', 'Total Refunded', 'Reason'],
+    refundReturn: 'Return', refundVoid: 'Void',
   },
 };

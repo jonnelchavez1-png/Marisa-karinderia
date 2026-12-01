@@ -15,12 +15,11 @@ export function computeStats({ sales = [], refunds = [], payments = [], expenses
   const live = sales.filter((s) => s.status === 'ok');
   const returns = refunds.filter((r) => r.kind === 'return');
 
-  const foods = new Map(); // id -> { id, name, qty, salesC, costC, costKnown }
+  const foods = new Map(); // id -> { id, name, qty, salesC, costC, unknownCostQty }
   const food = (id, name) => {
-    if (!foods.has(id)) foods.set(id, { id, name, qty: 0, salesC: 0, costC: 0, costKnown: true });
+    if (!foods.has(id)) foods.set(id, { id, name, qty: 0, salesC: 0, costC: 0, unknownCostQty: 0 });
     return foods.get(id);
   };
-  const missing = new Set();
   let soldC = 0; let costC = 0; let items = 0;
 
   for (const s of live) {
@@ -28,7 +27,8 @@ export function computeStats({ sales = [], refunds = [], payments = [], expenses
     for (const i of s.items) {
       const f = food(i.id, i.name);
       f.qty += i.qty; f.salesC += i.priceC * i.qty; items += i.qty;
-      if (i.costC == null) { f.costKnown = false; missing.add(i.name); } else { f.costC += i.costC * i.qty; costC += i.costC * i.qty; }
+      if (i.costC == null) f.unknownCostQty += i.qty;
+      else { f.costC += i.costC * i.qty; costC += i.costC * i.qty; }
     }
   }
   let returnedC = 0;
@@ -37,18 +37,40 @@ export function computeStats({ sales = [], refunds = [], payments = [], expenses
     for (const i of r.items) {
       const f = food(i.id, i.name);
       f.qty -= i.qty; f.salesC -= i.priceC * i.qty; items -= i.qty;
-      if (i.costC != null) { f.costC -= i.costC * i.qty; costC -= i.costC * i.qty; }
+      if (i.costC == null) f.unknownCostQty = Math.max(0, f.unknownCostQty - i.qty);
+      else { f.costC -= i.costC * i.qty; costC -= i.costC * i.qty; }
     }
   }
   const salesC = soldC - returnedC;
+  const missing = new Set([...foods.values()].filter((f) => f.qty > 0 && f.unknownCostQty > 0).map((f) => f.name));
 
-  const paidAtSale = sales.reduce((n, s) => n + (s.payC0 || 0), 0);
-  const received = payments.reduce((n, p) => n + p.amountC, 0);
+  const initialByTender = sales.reduce((a, s) => {
+    const key = s.method === 'qr' ? 'qr' : s.method === 'cash' ? 'cash' : 'unknown';
+    a[key] += s.payC0 || 0;
+    return a;
+  }, { cash: 0, qr: 0, unknown: 0 });
+  const receivedByTender = payments.reduce((a, p) => {
+    const key = p.method === 'qr' ? 'qr' : p.method === 'cash' ? 'cash' : 'unknown';
+    a[key] += p.amountC || 0;
+    return a;
+  }, initialByTender);
+  const refundedByTender = refunds.reduce((a, r) => {
+    if (Number.isInteger(r.cashRefundC) || Number.isInteger(r.qrRefundC) || Number.isInteger(r.unclassifiedRefundC)) {
+      const cash = r.cashRefundC || 0; const qr = r.qrRefundC || 0; const unknown = r.unclassifiedRefundC || 0;
+      if (cash + qr + unknown === (r.refundC || 0)) { a.cash += cash; a.qr += qr; a.unknown += unknown; }
+      else a.unknown += r.refundC || 0; // malformed split: preserve total, do not invent its tender
+    } else if (r.method === 'cash' || r.method === 'qr') {
+      a[r.method] += r.refundC || 0;
+    } else {
+      a.unknown += r.refundC || 0;
+    }
+    return a;
+  }, { cash: 0, qr: 0, unknown: 0 });
+  const cashOnlyC = receivedByTender.cash - refundedByTender.cash;
+  const qrC = receivedByTender.qr - refundedByTender.qr;
+  const unclassifiedC = receivedByTender.unknown - refundedByTender.unknown;
+  const cashC = cashOnlyC + qrC + unclassifiedC;
   const handedBack = refunds.reduce((n, r) => n + (r.refundC || 0), 0);
-  const cashC = paidAtSale + received - handedBack;
-  const qrC = sales.reduce((n, s) => n + (s.method === 'qr' ? (s.payC0 || 0) : 0), 0); // part of cashC that came by QR
-
-  const cashOnlyC = cashC - qrC; // money received that was not by QR (utang payments count here)
   const voidCount = sales.filter((s) => s.status === 'cancelled').length;
 
   const expensesC = expenses.reduce((n, e) => n + e.amountC, 0);
@@ -60,11 +82,11 @@ export function computeStats({ sales = [], refunds = [], payments = [], expenses
   const netC = complete ? profitC - expensesForNetC : null;
 
   const rows = [...foods.values()].filter((f) => f.qty !== 0 || f.salesC !== 0)
-    .map((f) => ({ ...f, costC: f.costKnown ? f.costC : null, profitC: f.costKnown ? f.salesC - f.costC : null }))
+    .map((f) => ({ ...f, costC: f.unknownCostQty > 0 ? null : f.costC, profitC: f.unknownCostQty > 0 ? null : f.salesC - f.costC }))
     .sort((a, b) => b.salesC - a.salesC || a.name.localeCompare(b.name));
 
   return {
-    salesC, cashC, qrC, cashOnlyC, returnedC, handedBackC: handedBack, refundCount: returns.length, voidCount, expensesC, expensesForNetC, profitC, netC, owedNowC,
+    salesC, cashC, qrC, cashOnlyC, unclassifiedC, returnedC, handedBackC: handedBack, refundCount: returns.length, voidCount, expensesC, expensesForNetC, profitC, netC, owedNowC,
     count: live.length, items, rows,
     complete, anyCostSet, missing: [...missing].sort(),
     noSalesYet: live.length === 0 && returns.length === 0,

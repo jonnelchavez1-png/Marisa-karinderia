@@ -2,7 +2,7 @@
 import { h, openSheet, closeTopSheet, toast } from './ui.js';
 import { fmt } from './money.js';
 import { getSales, getUnpaidSales, getCustomers, getRefunds, getPaymentsBetween } from './db.js';
-import { salesToCsv, downloadText } from './csv.js';
+import { salesToCsv, refundsToCsv, downloadText } from './csv.js';
 import { saleState, groupUnpaid } from './sales.js';
 import { computeStats } from './stats.js';
 import { currentRange, rangeText, dateBar } from './period.js';
@@ -32,7 +32,7 @@ export async function renderRecords(root) {
 
   // The list: "May Utang" shows every unpaid sale whatever the date (so no debt is hidden); the others follow the dates.
   const base = status === 'unpaid' ? [...unpaidAll].reverse() : periodSales;
-  const sales = base.filter((s) => (!method || (method === 'qr' ? s.method === 'qr' : s.method !== 'qr'))
+  const sales = base.filter((s) => (!method || (s.method === method || (s.payments || []).some((p) => p.method === method)))
     && (status === 'refund' ? s.returnedC > 0 : status === 'void' ? s.status === 'cancelled' : true));
   const counts = { unpaid: unpaidAll.length, refund: periodSales.filter((s) => s.returnedC > 0).length, void: st.voidCount };
 
@@ -50,7 +50,7 @@ export async function renderRecords(root) {
     onclick: () => { method = method === id ? '' : id; refresh(); } },
     icon(ic, 24), h('span', { class: 'mcard-text' }, h('span', { class: 'mcard-label' }, label), h('strong', { class: 'num' }, value)));
   const methods = h('div', { class: 'mrow', role: 'group', 'aria-label': R.methodLabel },
-    mcard('cash', 'cash', R.method.cash, fmt(st.cashOnlyC)), mcard('qr', 'qr', R.method.qr, fmt(st.qrC)));
+    mcard('cash', 'cash', R.method.cash, fmt(st.cashOnlyC)), mcard('qr', 'qr', R.method.qr, fmt(st.qrC)), ...(st.unclassifiedC ? [h('div', { class: 'mcard' }, icon('wallet', 24), h('span', { class: 'mcard-text' }, h('span', { class: 'mcard-label' }, R.method.other), h('strong', { class: 'num' }, fmt(st.unclassifiedC))))] : []));
 
   const chip = (id, text, n) => h('button', { class: 'chip' + (status === id ? ' on' : ''), 'data-mode': id, type: 'button', 'aria-pressed': String(status === id),
     onclick: () => { status = id; refresh(); } }, text, n > 0 ? h('span', { class: 'chip-n' }, String(n)) : null);
@@ -72,10 +72,18 @@ export async function renderRecords(root) {
         sst === 'partial' || sst === 'unpaid' ? h('span', { class: 'tag ' + sst }, R.state[sst] + ' ' + fmt(s.balanceC)) : null));
   });
 
-  function download() {
+  async function download() {
     if (!sales.length) { toast(R.nothingToDownload, 'bad'); return; }
     const name = status === 'unpaid' ? 'may-utang' : rng.all ? 'lahat' : `${from}${from === to ? '' : '_' + to}`;
-    downloadText(`marisa-benta-${name}.csv`, salesToCsv(sales));
+    // Load all refund events so each exported sale includes refunds even if returned in a later date range.
+    const allRefunds = await getRefunds();
+    downloadText(`marisa-benta-${name}.csv`, salesToCsv(sales, allRefunds));
+    toast(R.downloaded, 'ok');
+  }
+  function downloadRefunds() {
+    if (!refunds.length) { toast(R.nothingToDownload, 'bad'); return; }
+    const name = rng.all ? 'lahat' : `${from}${from === to ? '' : '_' + to}`;
+    downloadText(`marisa-refunds-${name}.csv`, refundsToCsv(refunds));
     toast(R.downloaded, 'ok');
   }
 
@@ -89,7 +97,9 @@ export async function renderRecords(root) {
     cards, methods, chips,
     h('div', { class: 'row between list-head' },
       h('p', { class: 'muted', role: 'status', id: 'list-count' }, filtered ? R.shown(sales.length) : R.count(sales.filter((s) => s.status !== 'cancelled').length)),
-      h('button', { class: 'btn secondary small', type: 'button', id: 'csv-sales', onclick: download }, icon('download', 20), R.download.replace(/^⬇\s*/, ''))),
+      h('div', { class: 'row wrap' },
+        h('button', { class: 'btn secondary small', type: 'button', id: 'csv-sales', onclick: download }, icon('download', 20), R.download.replace(/^⬇\s*/, '')),
+        h('button', { class: 'btn secondary small', type: 'button', id: 'csv-refunds', onclick: downloadRefunds, disabled: !refunds.length }, icon('download', 20), T.dash.csvRefunds.replace(/^⬇\s*/, '')))),
     sales.length
       ? h('div', { class: 'sale-list' }, rows)
       : h('p', { class: 'empty-state' }, filtered ? R.noneFilter : R.none)));
@@ -122,7 +132,7 @@ function showSale(s, refresh) {
         s.customer ? h('div', { class: 'owe-row' }, h('span', null, T.records.balance), h('strong', { class: 'num' }, fmt(s.balanceC))) : null),
       s.payments && s.payments.length
         ? h('div', { class: 'stack' }, h('h3', null, T.records.laterPayments),
-          s.payments.map((p) => h('div', { class: 'kv' }, h('span', null, niceDate(p.date) + ' · ' + niceTime(p.time)), h('strong', { class: 'num' }, fmt(p.amountC)))))
+          s.payments.map((p) => h('div', { class: 'kv' }, h('span', null, niceDate(p.date) + ' · ' + niceTime(p.time) + ' · ' + (p.method === 'qr' ? T.records.method.qr : p.method === 'cash' ? T.records.method.cash : T.records.method.other)), h('strong', { class: 'num' }, fmt(p.amountC)))))
         : null,
       s.returns && s.returns.length
         ? h('div', { class: 'stack' }, h('h3', null, T.refund.returnsTitle),

@@ -1,0 +1,26 @@
+MARISA KARINDERIA POS — ACCOUNTING REPORTING UPDATE
+
+Changes in this package:
+- Sales CSV includes per-sale Cash, QR, and Unclassified collected, refunded, and net columns.
+- Sales CSV uses the label Initial Payment Method so it is not confused with later mixed-tender collections.
+- Added a separate date-filtered Refunds CSV with event date/time, sale number, return/void type, customer, items, returned-item value, tender allocation, total refund, and reason.
+- Fixed the Taglish Payments CSV header to include Payment Method.
+- Customer payment history on screen and in printed statements displays Cash, Online/QR, or Unclassified/Legacy.
+- Legacy refund classification infers Cash or QR only when the complete saved payment history is unambiguously one known tender. Mixed or incomplete histories remain Unclassified.
+- Refund allocation sends unexplained amounts, mixed/unknown legacy refunds, and malformed legacy splits to Unclassified so the refund total still reconciles.
+- Receipt printing no longer silently labels an unknown legacy method as Cash.
+- Service worker cache version bumped to marisa-1.8.2-accounting-trail so updated files are fetched together.
+- No visual redesign or unrelated feature changes were intended.
+
+Validation performed:
+- node --check passed for all 36 JavaScript files (0 syntax failures).
+- Focused accounting checks passed for mixed Cash/QR refund allocation, unknown legacy tender, negative QR net, malformed refund split handling, and tender reconciliation.
+- CSV generation checks passed: Sales 23 columns, Refunds 12 columns, Payments 6 columns; headers and data rows match.
+- Taglish Payments CSV header test passed.
+- Spreadsheet formula-injection guard test passed.
+- Print rendering checks with a lightweight DOM test passed for unknown legacy receipt labels, summary Unclassified totals, and debt-statement payment methods.
+
+Not completed:
+- Full real-Chrome/IndexedDB transaction testing has not yet been performed. Follow ACCOUNTING-CHROME-TEST-GUIDE.md using localhost or a separate staging origin, never the live POS domain.
+- Cloudflare preview build failures are still undiagnosed because the available GitHub preview comment only links to account-protected Cloudflare build logs. Open those logs in the Cloudflare dashboard to identify the exact failure before deployment.
+- No GitHub push, PR merge, or production deployment was performed.

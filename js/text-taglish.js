@@ -96,6 +96,7 @@ export const TAGLISH = {
     csvExpenses: '⬇ CSV ng Gastos',
     csvOwed: '⬇ CSV ng mga May Utang',
     csvPayments: '⬇ CSV ng mga Bayad',
+    csvRefunds: '⬇ Refunds CSV',
   },
 
   settings: {
@@ -179,9 +180,11 @@ export const TAGLISH = {
   },
 
   csv: {
-    sales: ['Sale No.', 'Date', 'Oras', 'Status', 'May Utang', 'Mga Item', 'Total', 'Naibalik na Halaga', 'Nabayaran', 'Natitira', 'Cash na Ibinigay', 'Sukli', 'Na-refund na Pera', 'Paraan ng Bayad'],
+    sales: ['Sale No.', 'Date', 'Oras', 'Status', 'May Utang', 'Mga Item', 'Total', 'Returned Value', 'Paid', 'Balance', 'Initial Amount Received', 'Change', 'Total Refunded', 'Cash Collected', 'QR Collected', 'Unclassified Collected', 'Cash Refunded', 'QR Refunded', 'Unclassified Refunded', 'Net Cash', 'Net QR', 'Net Unclassified', 'Payment Method'],
     expenses: ['Date', 'Type', 'Amount', 'Note'],
-    payments: ['Date', 'Oras', 'Name', 'Amount', 'Mga Benta'],
+    payments: ['Date', 'Oras', 'Name', 'Amount', 'Payment Method', 'Mga Benta'],
     owed: ['Name', 'Natitirang Utang', 'Dami ng Benta', 'Pinakamatandang Date', 'Phone'],
+    refunds: ['Date', 'Oras', 'Sale No.', 'Type', 'Name', 'Items', 'Returned Items Value', 'Cash Refunded', 'QR Refunded', 'Unclassified Refunded', 'Total Refunded', 'Reason'],
+    refundReturn: 'Return', refundVoid: 'Void',
   },
 };
