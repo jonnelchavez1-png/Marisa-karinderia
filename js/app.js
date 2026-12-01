@@ -10,6 +10,7 @@ import { renderRecords } from './records.js';
 import { renderGastos } from './gastos.js';
 import { renderSettings } from './settings.js';
 import { canInstall, isInstalled, isIos, onInstallChange, promptInstall } from './install.js';
+import { printerConnected, onPrinterChange } from './printer-connection.js';
 import { icon } from './icons.js';
 import { signedIn, showHome } from './home.js';
 import { T, getLang } from './text.js';
@@ -33,6 +34,7 @@ const installBtn = h('button', { class: 'btn install', type: 'button', onclick: 
   else toast(isIos() ? T.settings.ios : T.settings.manual);
 } }, T.top.install);
 const offlinePill = h('span', { class: 'pill', hidden: true }, T.top.offline);
+const printerPill = h('span', { class: 'pill printer-pill is-off', role: 'status', 'aria-live': 'polite' }, T.top.printerOff);
 // shows when the last backup is 30 days old (or older); tapping it opens Setting
 const backupPill = h('a', { class: 'pill backup', id: 'backup-pill', href: '#/settings', hidden: true, 'aria-label': T.backup.pillLabel }, T.backup.pill);
 
@@ -46,11 +48,19 @@ const nav = h('nav', { class: 'tabs', 'aria-label': T.tabsLabel }, TABS.map((t) 
 app.replaceChildren(
   h('header', { class: 'topbar' },
     h('div', { class: 'brand' }, h('img', { src: '/icons/icon-192.png', alt: '', width: 30, height: 30 }), h('span', null, T.appName)),
-    h('div', { class: 'top-right' }, backupPill, offlinePill, installBtn)),
+    h('div', { class: 'top-right' }, printerPill, backupPill, offlinePill, installBtn)),
   view, nav, toastBox);
 
 function syncInstall() { installBtn.hidden = isInstalled(); }
 onInstallChange(syncInstall);
+function syncPrinterStatus(connected = printerConnected(), reason = 'state') {
+  printerPill.textContent = connected ? T.top.printerOn : T.top.printerOff;
+  printerPill.classList.toggle('is-on', connected);
+  printerPill.classList.toggle('is-off', !connected);
+  if (reason === 'lost') toast(T.print.disconnected, 'bad');
+}
+syncPrinterStatus();
+onPrinterChange(syncPrinterStatus);
 function syncOnline() { offlinePill.hidden = navigator.onLine; }
 window.addEventListener('online', syncOnline);
 window.addEventListener('offline', syncOnline);
