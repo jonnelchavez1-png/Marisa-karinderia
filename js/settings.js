@@ -77,10 +77,9 @@ export async function renderSettings(root) {
       printerConnectBtn.disabled = true;
       try {
         await disconnectPrinter();
-        printerStatus.textContent = T.print.notConnected;
-        printerConnectBtn.textContent = T.print.connect;
+        toast(T.print.notConnected, 'ok');
       } catch {
-        printerStatus.textContent = T.print.connectFailed;
+        toast(T.print.connectFailed, 'bad');
       } finally { printerConnectBtn.disabled = false; }
       return;
     }
@@ -91,25 +90,25 @@ export async function renderSettings(root) {
     printerConnectBtn.disabled = true;
     try {
       await connectPrinter();
-      printerStatus.textContent = T.print.connected;
-      printerConnectBtn.textContent = T.print.disconnect;
       toast(T.print.connected, 'ok');
     } catch (error) {
-      printerStatus.textContent = error && error.name === 'NotFoundError' ? T.print.noPort : T.print.connectFailed;
-      toast(printerStatus.textContent, 'bad');
+      const message = error && error.name === 'NotFoundError' ? T.print.noPort : T.print.connectFailed;
+      printerStatus.textContent = message;
+      toast(message, 'bad');
     } finally { printerConnectBtn.disabled = false; }
   } }, icon('print', 20), printerConnected() ? T.print.disconnect : T.print.connect);
+
   const syncPrinterCard = (connected = printerConnected(), reason = 'state') => {
     printerStatus.textContent = connected ? T.print.connected : T.print.notConnected;
     printerStatus.classList.toggle('is-connected', connected);
     printerStatus.classList.toggle('is-disconnected', !connected);
-    printerConnectBtn.textContent = connected ? T.print.disconnect : T.print.connect;
+    printerConnectBtn.replaceChildren(icon('print', 20), document.createTextNode(connected ? T.print.disconnect : T.print.connect));
     if (reason === 'lost') toast(T.print.disconnected, 'bad');
   };
   syncPrinterCard();
   stopPrinterListening = onPrinterChange(syncPrinterCard);
 
-  const printerStatus = h('p', { class: 'note', id: 'printer-status', role: 'status' }, printerConnected() ? T.print.connected : T.print.notConnected);
+  const printerCard = h('div', { class: 'card stack', id: 'printer-card' },
     h('h2', null, T.print.title),
     h('p', null, T.print.text),
     printerStatus,
