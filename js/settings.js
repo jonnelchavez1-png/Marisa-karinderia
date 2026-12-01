@@ -10,15 +10,17 @@ import { downloadBackup, restoreFlow, resetFlow, backupTimes, niceStamp } from '
 import { signOut } from './home.js';
 import { getQr, saveQr, clearQr, pictureToQr } from './qr.js';
 import { getPrintCfg, savePrintCfg, cleanCfg, printNode, testNode, PAPERS } from './print.js';
-import { serialPrintingAvailable, printerConnected, connectPrinter, disconnectPrinter } from './printer-connection.js';
+import { serialPrintingAvailable, printerConnected, connectPrinter, disconnectPrinter, onPrinterChange } from './printer-connection.js';
 import { T, getLang, setLang, LANGS } from './text.js';
 
 export { APP_VERSION };
 
 let stopListening = null;
+let stopPrinterListening = null;
 
 export async function renderSettings(root) {
   if (stopListening) { stopListening(); stopListening = null; }
+  if (stopPrinterListening) { stopPrinterListening(); stopPrinterListening = null; }
   if (!isUnlocked()) {
     // Locked: show the PIN page right inside this tab. When it is right, the real Setting screen replaces it.
     const box = h('section', { class: 'page lock-page' });
@@ -69,7 +71,7 @@ export async function renderSettings(root) {
   const paperBtns = new Map(PAPERS.map((p) => [p, h('button', { class: 'seg-btn' + (p === paper ? ' on' : ''), type: 'button', 'data-paper': p, 'aria-pressed': String(p === paper),
     onclick: () => { paper = p; for (const [k, b] of paperBtns) { b.classList.toggle('on', k === p); b.setAttribute('aria-pressed', String(k === p)); } } }, T.print['p' + p])]));
   const formCfg = () => cleanCfg({ shop: shopIn.value, header: headerIn.value, footer: footerIn.value, paper, auto: false });
-  const printerStatus = h('p', { class: 'note', id: 'printer-status', role: 'status' }, printerConnected() ? T.print.connected : T.print.notConnected);
+  const printerStatus = h('p', { class: 'note printer-status', id: 'printer-status', role: 'status', 'aria-live': 'polite' }, printerConnected() ? T.print.connected : T.print.notConnected);
   const printerConnectBtn = h('button', { class: 'btn big wide', type: 'button', id: 'printer-connect', onclick: async () => {
     if (printerConnected()) {
       printerConnectBtn.disabled = true;
@@ -97,7 +99,17 @@ export async function renderSettings(root) {
       toast(printerStatus.textContent, 'bad');
     } finally { printerConnectBtn.disabled = false; }
   } }, icon('print', 20), printerConnected() ? T.print.disconnect : T.print.connect);
-  const printerCard = h('div', { class: 'card stack', id: 'printer-card' },
+  const syncPrinterCard = (connected = printerConnected(), reason = 'state') => {
+    printerStatus.textContent = connected ? T.print.connected : T.print.notConnected;
+    printerStatus.classList.toggle('is-connected', connected);
+    printerStatus.classList.toggle('is-disconnected', !connected);
+    printerConnectBtn.textContent = connected ? T.print.disconnect : T.print.connect;
+    if (reason === 'lost') toast(T.print.disconnected, 'bad');
+  };
+  syncPrinterCard();
+  stopPrinterListening = onPrinterChange(syncPrinterCard);
+
+  const printerStatus = h('p', { class: 'note', id: 'printer-status', role: 'status' }, printerConnected() ? T.print.connected : T.print.notConnected);
     h('h2', null, T.print.title),
     h('p', null, T.print.text),
     printerStatus,
