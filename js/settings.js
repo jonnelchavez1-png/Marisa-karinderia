@@ -10,6 +10,7 @@ import { downloadBackup, restoreFlow, resetFlow, backupTimes, niceStamp } from '
 import { signOut } from './home.js';
 import { getQr, saveQr, clearQr, pictureToQr } from './qr.js';
 import { getPrintCfg, savePrintCfg, cleanCfg, printNode, testNode, PAPERS } from './print.js';
+import { serialPrintingAvailable, printerConnected, printerLabel, connectPrinter, disconnectPrinter } from './printer-connection.js';
 import { T, getLang, setLang, LANGS } from './text.js';
 
 export { APP_VERSION };
@@ -68,6 +69,29 @@ export async function renderSettings(root) {
   const paperBtns = new Map(PAPERS.map((p) => [p, h('button', { class: 'seg-btn' + (p === paper ? ' on' : ''), type: 'button', 'data-paper': p, 'aria-pressed': String(p === paper),
     onclick: () => { paper = p; for (const [k, b] of paperBtns) { b.classList.toggle('on', k === p); b.setAttribute('aria-pressed', String(k === p)); } } }, T.print['p' + p])]));
   const formCfg = () => cleanCfg({ shop: shopIn.value, header: headerIn.value, footer: footerIn.value, paper, auto: false });
+  const printerStatus = h('p', { class: 'note', id: 'printer-status', role: 'status' }, printerConnected() ? T.print.connected : T.print.notConnected);
+  const printerConnectBtn = h('button', { class: 'btn big wide', type: 'button', id: 'printer-connect', onclick: async () => {
+    if (!serialPrintingAvailable()) {
+      toast(T.print.directUnavailable, 'bad');
+      return;
+    }
+    printerConnectBtn.disabled = true;
+    try {
+      await connectPrinter();
+      printerStatus.textContent = T.print.connected;
+      printerConnectBtn.textContent = T.print.disconnect;
+      toast(T.print.connected, 'ok');
+    } catch (error) {
+      printerStatus.textContent = error && error.name === 'NotFoundError' ? T.print.noPort : T.print.connectFailed;
+      toast(printerStatus.textContent, 'bad');
+    } finally { printerConnectBtn.disabled = false; }
+  } }, icon('print', 20), printerConnected() ? T.print.disconnect : T.print.connect);
+  if (printerConnected()) printerConnectBtn.onclick = async () => {
+    printerConnectBtn.disabled = true;
+    try { await disconnectPrinter(); printerStatus.textContent = T.print.notConnected; printerConnectBtn.textContent = T.print.connect; }
+    catch { printerStatus.textContent = T.print.connectFailed; }
+    finally { printerConnectBtn.disabled = false; }
+  };
   const printerCard = h('div', { class: 'card stack', id: 'printer-card' },
     h('h2', null, T.print.title),
     h('p', null, T.print.text),
