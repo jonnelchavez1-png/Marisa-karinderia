@@ -65,10 +65,9 @@ export async function renderSettings(root) {
   const shopIn = h('input', { class: 'text-input', id: 'p-shop', type: 'text', maxlength: '60', value: pc.shop });
   const headerIn = h('input', { class: 'text-input', id: 'p-header', type: 'text', maxlength: '120', value: pc.header });
   const footerIn = h('input', { class: 'text-input', id: 'p-footer', type: 'text', maxlength: '120', value: pc.footer });
-  const autoIn = h('input', { id: 'p-auto', type: 'checkbox', checked: pc.auto });
   const paperBtns = new Map(PAPERS.map((p) => [p, h('button', { class: 'seg-btn' + (p === paper ? ' on' : ''), type: 'button', 'data-paper': p, 'aria-pressed': String(p === paper),
     onclick: () => { paper = p; for (const [k, b] of paperBtns) { b.classList.toggle('on', k === p); b.setAttribute('aria-pressed', String(k === p)); } } }, T.print['p' + p])]));
-  const formCfg = () => cleanCfg({ shop: shopIn.value, header: headerIn.value, footer: footerIn.value, paper, auto: autoIn.checked });
+  const formCfg = () => cleanCfg({ shop: shopIn.value, header: headerIn.value, footer: footerIn.value, paper, auto: false });
   const printerCard = h('div', { class: 'card stack', id: 'printer-card' },
     h('h2', null, T.print.title),
     h('p', null, T.print.text),
@@ -77,7 +76,6 @@ export async function renderSettings(root) {
     h('label', { class: 'field' }, h('span', { class: 'label' }, T.print.footer), footerIn),
     h('div', { class: 'label' }, T.print.paper),
     h('div', { class: 'seg', role: 'group', 'aria-label': T.print.paper }, [...paperBtns.values()]),
-    h('label', { class: 'check' }, autoIn, h('span', null, T.print.auto)),
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn', type: 'button', id: 'p-save', onclick: async () => { await savePrintCfg(formCfg()); toast(T.print.saved, 'ok'); } }, T.print.save),
       h('button', { class: 'btn secondary', type: 'button', id: 'p-test', onclick: async () => { const c = formCfg(); try { await printNode(testNode(c), c); } catch { toast(T.print.failed, 'bad'); } } }, icon('print', 20), T.print.test)),
