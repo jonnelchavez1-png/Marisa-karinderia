@@ -19,7 +19,7 @@ export const FIL = {
 
   common: { back: 'Bumalik', close: 'Isara', yes: 'Oo', no: 'Hindi', dialog: 'Pop-up' },
 
-  top: { offline: 'Walang internet · gumagana pa rin', install: '⬇ I-install ang App' },
+  top: { offline: 'Walang internet · gumagana pa rin', install: '⬇ I-install ang App', printerOn: 'Printer: Connected', printerOff: 'Printer: Hindi konektado' },
 
   sell: {
     order: 'Order',
@@ -382,7 +382,7 @@ export const FIL = {
     saved: 'Naitala na ang setting ng printer.',
     test: 'Subukang i-print',
     note: 'Kung nakakonekta ang supported printer, diretso itong magpi-print. Kung hindi, gagamitin ang print window ng device.',
-    connect: 'Connect Bluetooth / Serial Printer', disconnect: 'Disconnect Printer', connected: 'Printer connected. Puwede nang mag-test print.', notConnected: 'Walang direktang printer na nakakonekta.', directUnavailable: 'Hindi supported ng browser na ito ang direct Bluetooth connection. Gamitin ang print option ng device.', connectionHelp: 'Windows: i-pair muna ang printer sa Bluetooth settings, piliin ang outgoing COM port, saka pindutin ang Connect. Android: gamitin ang system print option; kailangan ng native Android bridge para sa direct Bluetooth SPP.', noPort: 'Walang napiling printer port.', connectFailed: 'Hindi makakonekta. Tingnan kung naka-pair at available ang printer.'
+    connect: 'Connect Printer', disconnect: 'Disconnect Printer', connected: 'Connected ang printer. Puwede nang mag-test print.', notConnected: 'Hindi konektado ang printer.', disconnected: 'Nawala ang koneksyon sa printer. I-check ang Bluetooth o cable at mag-connect ulit.', directUnavailable: 'Hindi supported ng browser na ito ang direct Bluetooth connection. Gamitin ang print option ng device.', connectionHelp: 'Windows: i-pair muna ang printer sa Bluetooth settings, piliin ang outgoing COM port, saka pindutin ang Connect. Android: gamitin ang system print option; kailangan ng native Android bridge para sa direct Bluetooth SPP.', noPort: 'Walang napiling printer port.', connectFailed: 'Hindi makakonekta. Tingnan kung naka-pair at available ang printer.'
   },
 
   home: {
