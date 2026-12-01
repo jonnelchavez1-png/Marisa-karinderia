@@ -376,7 +376,8 @@ export const EN = {
     save: 'Save Printer Settings',
     saved: 'Printer settings saved.',
     test: 'Test Print',
-    note: 'For a Bluetooth thermal printer that connects directly (no print window), tell us the model so it can be added later.',
+    note: 'If a supported printer is connected, receipts are sent directly. Otherwise, the device print window is used.',
+    connect: 'Connect Bluetooth / Serial Printer', disconnect: 'Disconnect Printer', connected: 'Printer connected. You can test print now.', notConnected: 'No direct printer is connected.', directUnavailable: 'This browser does not support direct Bluetooth connection. Use the device print option.', connectionHelp: 'Windows: pair the printer in Bluetooth settings first, select its outgoing COM port, then tap Connect. Android: use system printing; direct Bluetooth SPP requires a native Android bridge.', noPort: 'No printer port was selected.', connectFailed: 'Could not connect. Check that the printer is paired and available.'
   },
 
   home: {
