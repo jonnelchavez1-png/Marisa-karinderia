@@ -53,7 +53,9 @@ export function computeStats({ sales = [], refunds = [], payments = [], expenses
   const saleMethods = new Map(sales.map((s) => [s.no, s.method]));
   const qrRefunds = refunds.reduce((n, r) => n + ((r.method ?? saleMethods.get(r.saleNo)) === 'qr' ? (r.refundC || 0) : 0), 0);
   const qrReceived = sales.reduce((n, s) => n + (s.method === 'qr' ? (s.payC0 || 0) : 0), 0);
-  const qrC = Math.max(0, qrReceived - qrRefunds);
+  // Keep negative QR net when a refund in this period belongs to an earlier QR sale.
+  // Clamping to zero would incorrectly move that refund into the cash breakdown.
+  const qrC = qrReceived - qrRefunds;
   const cashOnlyC = cashC - qrC; // includes cash-sale refunds and utang payments
   const voidCount = sales.filter((s) => s.status === 'cancelled').length;
 
