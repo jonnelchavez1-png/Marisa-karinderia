@@ -435,7 +435,7 @@ export function returnItems({ saleNo, picks, reason, uid, restock = false }) {
     sale.returns = [...sale.returns, { uid, ts, date, time, items: plan.lines, valueC: plan.valueC, refundC: plan.refundC, reason: why, restock: !!restock }];
     await rq(sales.put(sale));
     if (restock) await giveStock(t.objectStore('menu'), plan.lines);
-    await rq(refunds.add({ uid, kind: 'return', saleNo, customer: sale.customer, ts, date, time, items: plan.lines, valueC: plan.valueC, costC: plan.costC, refundC: plan.refundC, reason: why }));
+    await rq(refunds.add({ uid, kind: 'return', saleNo, customer: sale.customer, method: sale.method || 'cash', ts, date, time, items: plan.lines, valueC: plan.valueC, costC: plan.costC, refundC: plan.refundC, reason: why }));
     return { no: saleNo, refundC: plan.refundC, valueC: plan.valueC, owedAfterC: plan.owedAfterC, debtCutC: plan.debtCutC };
   });
 }
@@ -467,15 +467,24 @@ export function voidSale({ saleNo, reason, uid }) {
     sale.unpaid = 0;
     await rq(sales.put(sale));
     await giveStock(t.objectStore('menu'), sale.items); // a cancelled sale: the food was not really sold
-    await rq(refunds.add({ uid, kind: 'void', saleNo, customer: sale.customer, ts, date, time, items: [], valueC: 0, costC: 0, refundC, reason: why }));
+    await rq(refunds.add({ uid, kind: 'void', saleNo, customer: sale.customer, method: sale.method || 'cash', ts, date, time, items: [], valueC: 0, costC: 0, refundC, reason: why }));
     return { no: saleNo, refundC };
   });
 }
 
 export function getRefunds(from, to) {
-  return run(['refunds'], 'readonly', async (t) => {
+  return run(['refunds', 'sales'], 'readonly', async (t) => {
     const store = t.objectStore('refunds');
-    return from && to ? rq(store.index('date').getAll(IDBKeyRange.bound(from, to))) : rq(store.getAll());
+    const rows = from && to ? await rq(store.index('date').getAll(IDBKeyRange.bound(from, to))) : await rq(store.getAll());
+    // Older refund rows predate the method field. Resolve their original tender
+    // from the saved sale, including sales outside the selected report period.
+    const sales = t.objectStore('sales');
+    const methods = new Map();
+    return Promise.all(rows.map(async (r) => {
+      if (r.method) return r;
+      if (!methods.has(r.saleNo)) methods.set(r.saleNo, rq(sales.get(r.saleNo)).then((s) => s ? (s.method || 'cash') : 'cash'));
+      return { ...r, method: await methods.get(r.saleNo) };
+    }));
   });
 }
 

@@ -43,7 +43,7 @@ export async function renderDashboard(root) {
     hint ? h('small', { class: 'kcard-hint' }, hint) : null);
   const cards = h('div', { class: 'kgrid' },
     card('sales', 'blue', 'sell', C.sales, fmt(st.salesC), S.sales),
-    card('cash', 'green', 'cash', C.cash, fmt(st.cashC), st.qrC > 0 ? S.split(fmt(st.cashOnlyC), fmt(st.qrC)) : S.cashAll),
+    card('cash', 'green', 'cash', C.cash, fmt(st.cashC), st.qrC !== 0 ? S.split(fmt(st.cashOnlyC), fmt(st.qrC)) : S.cashAll),
     card('expenses', 'orange', 'wallet', C.expenses, fmt(st.expensesC), ''),
     card('net', 'green', 'trend', C.net, netTxt, S.net, st.netC == null ? 'incomplete' : st.netC < 0 ? 'neg' : ''),
     card('count', 'blue', 'receipt', C.count, String(st.count), S.items(st.items)),
