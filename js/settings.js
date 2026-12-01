@@ -71,6 +71,17 @@ export async function renderSettings(root) {
   const formCfg = () => cleanCfg({ shop: shopIn.value, header: headerIn.value, footer: footerIn.value, paper, auto: false });
   const printerStatus = h('p', { class: 'note', id: 'printer-status', role: 'status' }, printerConnected() ? T.print.connected : T.print.notConnected);
   const printerConnectBtn = h('button', { class: 'btn big wide', type: 'button', id: 'printer-connect', onclick: async () => {
+    if (printerConnected()) {
+      printerConnectBtn.disabled = true;
+      try {
+        await disconnectPrinter();
+        printerStatus.textContent = T.print.notConnected;
+        printerConnectBtn.textContent = T.print.connect;
+      } catch {
+        printerStatus.textContent = T.print.connectFailed;
+      } finally { printerConnectBtn.disabled = false; }
+      return;
+    }
     if (!serialPrintingAvailable()) {
       toast(T.print.directUnavailable, 'bad');
       return;
@@ -86,12 +97,6 @@ export async function renderSettings(root) {
       toast(printerStatus.textContent, 'bad');
     } finally { printerConnectBtn.disabled = false; }
   } }, icon('print', 20), printerConnected() ? T.print.disconnect : T.print.connect);
-  if (printerConnected()) printerConnectBtn.onclick = async () => {
-    printerConnectBtn.disabled = true;
-    try { await disconnectPrinter(); printerStatus.textContent = T.print.notConnected; printerConnectBtn.textContent = T.print.connect; }
-    catch { printerStatus.textContent = T.print.connectFailed; }
-    finally { printerConnectBtn.disabled = false; }
-  };
   const printerCard = h('div', { class: 'card stack', id: 'printer-card' },
     h('h2', null, T.print.title),
     h('p', null, T.print.text),
