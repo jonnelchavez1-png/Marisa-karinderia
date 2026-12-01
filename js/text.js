@@ -197,7 +197,7 @@ export const FIL = {
     short: { net: 'Pagkatapos ng gastos', owed: 'Hindi pa bayad', items: (n) => `${n} pagkain`, sales: 'Pagkatapos ng refund', split: (c, q) => `Cash ${c} · Online ${q}`, cashAll: 'Kasama ang bayad sa utang' },
     title: 'Buod',
     filters: { today: 'Ngayon', yesterday: 'Kahapon', week: 'Linggong Ito', month: 'Buwan na Ito', year: 'Taong Ito', custom: 'Pumili ng Petsa' },
-    seg: { today: 'Ngayon', week: 'Linggo', month: 'Buwan', year: 'Taon' },
+    seg: { yesterday: 'Yesterday', today: 'Today', month: 'Month', year: 'Year' },
     segLabel: 'Panahon',
     calendar: 'Pumili ng petsa',
     pickTitle: 'Piliin ang petsa',
