@@ -5,6 +5,7 @@ import { h, toast } from './ui.js';
 import { fmt } from './money.js';
 import { getMeta, setMeta, getSale } from './db.js';
 import { T } from './text.js';
+import { printerConnected, sendReceiptToPrinter } from './printer-connection.js';
 
 export const PAPERS = ['58', '80', 'a4'];
 const DEFAULTS = () => ({ shop: T.appName, header: '', footer: T.print.defaultFooter, paper: '58', auto: false });
@@ -120,6 +121,10 @@ function setPaperSheet(paper) {
 }
 
 export async function printNode(node, cfg) {
+  if (printerConnected()) {
+    const sent = await sendReceiptToPrinter(node);
+    if (sent) return;
+  }
   await setPaperSheet(cfg.paper);
   let root = document.getElementById('print-root');
   if (!root) { root = h('div', { id: 'print-root', 'aria-hidden': 'true' }); document.body.append(root); }
