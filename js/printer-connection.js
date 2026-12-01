@@ -2,6 +2,19 @@
 // On Windows, pair the RP21 first and select its Bluetooth COM port here.
 // Android PWA browsers do not expose Bluetooth Classic SPP; use system printing there.
 let activePort = null;
+const listeners = new Set();
+const notify = (reason = 'state') => listeners.forEach((fn) => { try { fn(printerConnected(), reason); } catch { /* listener isolation */ } });
+
+export function onPrinterChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+
+if (typeof navigator !== 'undefined' && navigator.serial) {
+  navigator.serial.addEventListener('disconnect', (event) => {
+    if (activePort && event.target === activePort) {
+      activePort = null;
+      notify('lost');
+    }
+  });
+}
 
 export function serialPrintingAvailable() {
   return typeof navigator !== 'undefined' && 'serial' in navigator;
@@ -16,6 +29,7 @@ export async function connectPrinter() {
   const port = await navigator.serial.requestPort();
   await port.open({ baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none', bufferSize: 256 });
   activePort = port;
+  notify('connected');
   return 'Serial / Bluetooth printer';
 }
 
@@ -25,6 +39,7 @@ export async function disconnectPrinter() {
   if (port) {
     try { await port.close(); } catch { /* already closed */ }
   }
+  notify('disconnected');
 }
 
 function wrapLine(value, width = 32) {
