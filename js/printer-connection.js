@@ -34,7 +34,7 @@ export async function disconnectPrinter() {
 }
 
 function wrapLine(value, width = 32) {
-  const words = String(value || '').trim().split(/\s+/).filter(Boolean);
+  const words = String(value || '').trim().split(/\\s+/).filter(Boolean);
   if (!words.length) return [''];
   const lines = [];
   let line = '';
@@ -45,6 +45,36 @@ function wrapLine(value, width = 32) {
   }
   if (line) lines.push(line);
   return lines;
+}
+
+function receiptLines(root) {
+  const lines = [];
+  const walk = (el) => {
+    if (!el || el.nodeType !== 1) return;
+    const cls = el.classList;
+    if (cls.contains('rc-hr')) { lines.push('--------------------------------'); return; }
+    if (cls.contains('rc-line')) {
+      const spans = [...el.children].filter((child) => child.tagName === 'SPAN');
+      const left = (spans[0]?.textContent || '').replace(/\\u20b1/g, 'PHP ');
+      const right = (spans[1]?.textContent || '').replace(/\\u20b1/g, 'PHP ');
+      const leftLines = wrapLine(left);
+      if (right && leftLines.length === 1 && leftLines[0].length + right.length < 32) {
+        lines.push(leftLines[0] + ' '.repeat(Math.max(1, 32 - leftLines[0].length - right.length)) + right);
+      } else {
+        lines.push(...leftLines);
+        if (right) lines.push(...wrapLine(right));
+      }
+      return;
+    }
+    if (['rc-shop', 'rc-center', 'rc-title', 'rc-sub', 'rc-void', 'rc-note'].some((name) => cls.contains(name))) {
+      const value = (el.innerText || el.textContent || '').replace(/\\u20b1/g, 'PHP ').trim();
+      if (value) lines.push(...wrapLine(value));
+      return;
+    }
+    for (const child of el.children) walk(child);
+  };
+  walk(root);
+  return lines.join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();
 }
 
 export async function sendReceiptToPrinter(node) {
