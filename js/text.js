@@ -381,7 +381,8 @@ export const FIL = {
     save: 'I-save ang Printer Setting',
     saved: 'Naitala na ang setting ng printer.',
     test: 'Subukang i-print',
-    note: 'Para sa Bluetooth thermal printer na direktang kumokonekta (walang window), sabihin kung anong model para maidagdag sa susunod.',
+    note: 'Kung nakakonekta ang supported printer, diretso itong magpi-print. Kung hindi, gagamitin ang print window ng device.',
+    connect: 'Connect Bluetooth / Serial Printer', disconnect: 'Disconnect Printer', connected: 'Printer connected. Puwede nang mag-test print.', notConnected: 'Walang direktang printer na nakakonekta.', directUnavailable: 'Hindi supported ng browser na ito ang direct Bluetooth connection. Gamitin ang print option ng device.', connectionHelp: 'Windows: i-pair muna ang printer sa Bluetooth settings, piliin ang outgoing COM port, saka pindutin ang Connect. Android: gamitin ang system print option; kailangan ng native Android bridge para sa direct Bluetooth SPP.', noPort: 'Walang napiling printer port.', connectFailed: 'Hindi makakonekta. Tingnan kung naka-pair at available ang printer.'
   },
 
   home: {
