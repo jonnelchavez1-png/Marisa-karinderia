@@ -2,16 +2,12 @@
 // On Windows, pair the RP21 first and select its Bluetooth COM port here.
 // Android PWA browsers do not expose Bluetooth Classic SPP; use system printing there.
 let activePort = null;
-let activeLabel = '';
 
 export function serialPrintingAvailable() {
   return typeof navigator !== 'undefined' && 'serial' in navigator;
 }
 export function printerConnected() {
   return !!(activePort && activePort.writable);
-}
-export function printerLabel() {
-  return activeLabel;
 }
 
 export async function connectPrinter() {
@@ -20,21 +16,19 @@ export async function connectPrinter() {
   const port = await navigator.serial.requestPort();
   await port.open({ baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none', bufferSize: 256 });
   activePort = port;
-  activeLabel = 'Serial / Bluetooth printer';
-  return activeLabel;
+  return 'Serial / Bluetooth printer';
 }
 
 export async function disconnectPrinter() {
   const port = activePort;
   activePort = null;
-  activeLabel = '';
   if (port) {
     try { await port.close(); } catch { /* already closed */ }
   }
 }
 
 function wrapLine(value, width = 32) {
-  const words = String(value || '').trim().split(/\\s+/).filter(Boolean);
+  const words = String(value || '').trim().split(/\s+/).filter(Boolean);
   if (!words.length) return [''];
   const lines = [];
   let line = '';
@@ -55,8 +49,8 @@ function receiptLines(root) {
     if (cls.contains('rc-hr')) { lines.push('--------------------------------'); return; }
     if (cls.contains('rc-line')) {
       const spans = [...el.children].filter((child) => child.tagName === 'SPAN');
-      const left = (spans[0]?.textContent || '').replace(/\\u20b1/g, 'PHP ');
-      const right = (spans[1]?.textContent || '').replace(/\\u20b1/g, 'PHP ');
+      const left = (spans[0]?.textContent || '').replace(/\u20b1/g, 'PHP ');
+      const right = (spans[1]?.textContent || '').replace(/\u20b1/g, 'PHP ');
       const leftLines = wrapLine(left);
       if (right && leftLines.length === 1 && leftLines[0].length + right.length < 32) {
         lines.push(leftLines[0] + ' '.repeat(Math.max(1, 32 - leftLines[0].length - right.length)) + right);
@@ -67,14 +61,14 @@ function receiptLines(root) {
       return;
     }
     if (['rc-shop', 'rc-center', 'rc-title', 'rc-sub', 'rc-void', 'rc-note'].some((name) => cls.contains(name))) {
-      const value = (el.innerText || el.textContent || '').replace(/\\u20b1/g, 'PHP ').trim();
+      const value = (el.innerText || el.textContent || '').replace(/\u20b1/g, 'PHP ').trim();
       if (value) lines.push(...wrapLine(value));
       return;
     }
     for (const child of el.children) walk(child);
   };
   walk(root);
-  return lines.join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 export async function sendReceiptToPrinter(node) {
