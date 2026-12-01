@@ -15,7 +15,7 @@ export const EN = {
 
   common: { back: 'Back', close: 'Close', yes: 'Yes', no: 'No', dialog: 'Pop-up' },
 
-  top: { offline: 'No internet · still working', install: '⬇ Install the App' },
+  top: { offline: 'No internet · still working', install: '⬇ Install the App', printerOn: 'Printer: Connected', printerOff: 'Printer: Not connected' },
 
   sell: {
     order: 'Order',
@@ -377,7 +377,7 @@ export const EN = {
     saved: 'Printer settings saved.',
     test: 'Test Print',
     note: 'If a supported printer is connected, receipts are sent directly. Otherwise, the device print window is used.',
-    connect: 'Connect Bluetooth / Serial Printer', disconnect: 'Disconnect Printer', connected: 'Printer connected. You can test print now.', notConnected: 'No direct printer is connected.', directUnavailable: 'This browser does not support direct Bluetooth connection. Use the device print option.', connectionHelp: 'Windows: pair the printer in Bluetooth settings first, select its outgoing COM port, then tap Connect. Android: use system printing; direct Bluetooth SPP requires a native Android bridge.', noPort: 'No printer port was selected.', connectFailed: 'Could not connect. Check that the printer is paired and available.'
+    connect: 'Connect Printer', disconnect: 'Disconnect Printer', connected: 'Printer connected. You can test print now.', notConnected: 'Printer not connected.', disconnected: 'Printer connection lost. Check Bluetooth or cable, then reconnect.', directUnavailable: 'This browser does not support direct Bluetooth connection. Use the device print option.', connectionHelp: 'Windows: pair the printer in Bluetooth settings first, select its outgoing COM port, then tap Connect. Android: use system printing; direct Bluetooth SPP requires a native Android bridge.', noPort: 'No printer port was selected.', connectFailed: 'Could not connect. Check that the printer is paired and available.'
   },
 
   home: {
