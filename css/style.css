@@ -754,3 +754,20 @@ h2 { font-size: 1.3125rem; }
 
 /* Selected payment method in the utang collection sheet */
 .btn.selected { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+
+
+/* Subtle usability polish: clearer active navigation and printer state. */
+.tab-icon { padding: 4px 10px; border-radius: 10px; transition: background-color .16s ease, color .16s ease; }
+.tab.on .tab-icon { background: var(--brand-soft); }
+.food, .card, .btn, .tab { transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.food:not(.out):active { transform: scale(.985); }
+.printer-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 5px 8px; border-radius: 999px; }
+.printer-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.printer-pill.is-on { background: var(--good-bg); color: var(--good); }
+.printer-pill.is-off { background: var(--foam); color: var(--ink-soft); }
+.printer-status { border-radius: 10px; padding: 10px 12px; font-weight: 600; }
+.printer-status.is-connected { background: var(--good-bg); color: var(--good); }
+.printer-status.is-disconnected { background: var(--foam); color: var(--ink-soft); }
+@media (prefers-reduced-motion: reduce) {
+  .tab-icon, .food, .card, .btn, .tab { transition: none !important; }
+}
