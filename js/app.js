@@ -28,7 +28,10 @@ const app = document.getElementById('app');
 const view = h('main', { id: 'view', class: 'view' });
 const toastBox = h('div', { id: 'toast', class: 'toast', role: 'status', 'aria-live': 'polite' });
 
-const installBtn = h('button', { class: 'btn install', type: 'button', onclick: async () => {\n  if (canInstall()) { const result = await promptInstall(); if (result === 'accepted') toast(T.settings.installing, 'ok'); }\n  else toast(isIos() ? T.settings.ios : T.settings.manual);\n} }, T.top.install);
+const installBtn = h('button', { class: 'btn install', type: 'button', onclick: async () => {
+  if (canInstall()) { const result = await promptInstall(); if (result === 'accepted') toast(T.settings.installing, 'ok'); }
+  else toast(isIos() ? T.settings.ios : T.settings.manual);
+} }, T.top.install);
 const offlinePill = h('span', { class: 'pill', hidden: true }, T.top.offline);
 // shows when the last backup is 30 days old (or older); tapping it opens Setting
 const backupPill = h('a', { class: 'pill backup', id: 'backup-pill', href: '#/settings', hidden: true, 'aria-label': T.backup.pillLabel }, T.backup.pill);
