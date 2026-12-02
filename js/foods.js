@@ -1,6 +1,7 @@
 // PAGKAIN tab: all foods and paninda. Anyone can add stock ("Dagdag") or mark "Ubos na".
 // Changing a price or puhunan, adding or removing a food needs the PIN.
 import { h, openSheet, closeTopSheet, toast } from './ui.js';
+import { icon } from './icons.js';
 import { fmt } from './money.js';
 import { getMenu, adjustStock, setSoldOut, addStarterItems } from './db.js';
 import { FOOD_CATS, foodState } from './sales.js';
@@ -20,8 +21,8 @@ export async function renderFoods(root) {
   const countEl = h('p', { class: 'muted', role: 'status' });
 
   const chips = h('div', { class: 'filters cats' }, ['all', ...usedCats].map((c) =>
-    h('button', { class: 'chip' + (catFilter === c ? ' on' : ''), type: 'button', 'data-cat': c, 'aria-pressed': String(catFilter === c),
-      onclick: () => { catFilter = c; refresh(); } }, T.cats[c])));
+    h('button', { class: 'chip' + (catFilter === c ? ' on' : '') + ' cat-chip-' + c, type: 'button', 'data-cat': c, 'aria-pressed': String(catFilter === c),
+      onclick: () => { catFilter = c; refresh(); } }, icon(({ all: 'basket', ulam: 'ulam', kanin: 'rice', inumin: 'drink', paninda: 'goods', iba: 'other' })[c], 16), T.cats[c])));
 
   function stockTag(m) {
     const st = foodState(m);
@@ -45,6 +46,7 @@ export async function renderFoods(root) {
     list.replaceChildren(...(rows.length ? rows.map((m) => {
       const st = foodState(m);
       return h('div', { class: 'menu-row' + (m.hidden ? ' is-hidden' : ''), 'data-id': m.id },
+        h('span', { class: 'food-icon list-food-icon cat-icon-' + (m.cat || 'ulam') }, icon(({ ulam: 'ulam', kanin: 'rice', inumin: 'drink', paninda: 'goods', iba: 'other' })[m.cat || 'ulam'] || 'other', 21)),
         h('div', { class: 'menu-info' },
           h('strong', null, m.name),
           h('span', { class: 'num' }, fmt(m.priceC) + ' · ', h('small', { class: 'muted' }, m.costC == null ? T.menu.noCost : T.menu.costShort(fmt(m.costC)))),
