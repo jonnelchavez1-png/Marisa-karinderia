@@ -8,6 +8,7 @@ import { FOOD_CATS, foodState } from './sales.js';
 import { openFoodEditor } from './menu.js';
 import { requirePin } from './pin.js';
 import { T } from './text.js';
+import { productPhotoStyle } from './product-images.js';
 
 let search = '';
 let catFilter = 'all';
@@ -51,7 +52,7 @@ export async function renderFoods(root) {
     list.replaceChildren(...(rows.length ? rows.map((m) => {
       const st = foodState(m);
       return h('div', { class: 'menu-row' + (m.hidden ? ' is-hidden' : ''), 'data-id': m.id },
-        h('span', { class: 'food-icon list-food-icon cat-icon-' + (m.cat || 'ulam') }, icon(({ ulam: 'ulam', kanin: 'rice', inumin: 'drink', paninda: 'goods', iba: 'other' })[m.cat || 'ulam'] || 'other', 21)),
+        h('span', { class: 'product-photo menu-photo', style: productPhotoStyle(m.name, m.cat || 'ulam'), 'aria-hidden': 'true' }),
         h('div', { class: 'menu-info' },
           h('strong', null, productLabel(m.name).name),
           productLabel(m.name).variant ? h('small', { class: 'product-variant' }, productLabel(m.name).variant) : null,
