@@ -4,7 +4,7 @@
 export const TAGLISH = {
   tabs: { sell: 'Benta', foods: 'Products', report: 'Reports', dashboard: 'Dashboard', records: 'Records', settings: 'Settings' },
   reportSwitch: 'Mga bahagi ng Reports',
-  cats: { all: 'Lahat', ulam: 'Ulam', kanin: 'Rice', inumin: 'Drinks', paninda: 'Paninda', iba: 'Others' },
+  cats: { all: 'Lahat', ulam: 'Ulam', gulay: 'Gulay', kanin: 'Rice', inumin: 'Drinks', paninda: 'Paninda', iba: 'Others' },
   tabsLabel: 'Main pages',
   common: { back: 'Back', close: 'Close', yes: 'Yes', no: 'No', dialog: 'Pop-up' },
 
