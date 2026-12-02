@@ -19,7 +19,7 @@ export function saleState(s) {
   return s.paidC > 0 ? 'partial' : 'unpaid';
 }
 // ---- foods: categories and stock ----
-export const FOOD_CATS = ['ulam', 'kanin', 'inumin', 'paninda', 'iba'];
+export const FOOD_CATS = ['ulam', 'gulay', 'kanin', 'inumin', 'paninda', 'iba'];
 export const LOW_STOCK = 5; // at this many portions or fewer the screen says "Paubos na"
 export function guessCat(name) {
   const n = String(name || '').toLowerCase();

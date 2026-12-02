@@ -10,7 +10,7 @@ export const EN = {
   tabs: { sell: 'Sell', foods: 'Foods', report: 'Reports', dashboard: 'Summary', records: 'Records', settings: 'Settings' },
   reportSwitch: 'Parts of Reports',
   reportNav: { dashboard: 'Dashboard', records: 'Sales & Income', expenses: 'Expenses' },
-  cats: { all: 'All', ulam: 'Viands', kanin: 'Rice', inumin: 'Drinks', paninda: 'Store items', iba: 'Other' },
+  cats: { all: 'All', ulam: 'Viands', gulay: 'Vegetables', kanin: 'Rice', inumin: 'Drinks', paninda: 'Store items', iba: 'Other' },
   tabsLabel: 'Main pages',
 
   common: { back: 'Back', close: 'Close', yes: 'Yes', no: 'No', dialog: 'Pop-up' },

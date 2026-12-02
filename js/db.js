@@ -426,6 +426,79 @@ export function getMenu() {
       await rq(meta.put({ key: 'starterCrispyFry25', value: true }));
     }
 
+
+    // One-time starter menu expansion. Existing matching items are left completely untouched,
+    // except the specifically requested category correction for Crispy Fry and starter gulay prices.
+    const karinderiaMarker = await rq(meta.get('karinderiaMenu104'));
+    if (!karinderiaMarker) {
+      const current = await rq(store.getAll());
+      const byName = new Map(current.map((item) => [String(item.name || '').trim().toLowerCase(), item]));
+      let sort = Math.max(0, ...current.map((item) => Number(item.sort) || 0));
+      const starter = [
+        ['Regular Ulam',6000,'ulam'],['Adobong Manok',6000,'ulam'],['Adobong Baboy',6000,'ulam'],
+        ['Fried Chicken',6000,'ulam'],['Chicken Afritada',6000,'ulam'],['Chicken Tinola',6000,'ulam'],
+        ['Chicken Curry',6000,'ulam'],['Pork Menudo',6000,'ulam'],['Pork Adobo',6000,'ulam'],
+        ['Pork Giniling',6000,'ulam'],['Pork Sinigang',6000,'ulam'],['Pork Nilaga',6000,'ulam'],
+        ['Bulalo',6000,'ulam'],['Beef Caldereta',6000,'ulam'],['Beef Mechado',6000,'ulam'],
+        ['Bistek Tagalog',6000,'ulam'],['Lechon Kawali',6000,'ulam'],['Pork BBQ',6000,'ulam'],
+        ['Longganisa',6000,'ulam'],['Hotdog',6000,'ulam'],['Tocino',6000,'ulam'],
+        ['Tapa',6000,'ulam'],['Fried Pork Chop',6000,'ulam'],['Dinuguan',6000,'ulam'],
+        ['Paksiw na Pata',6000,'ulam'],['Pritong Isda',6000,'ulam'],['Paksiw na Isda',6000,'ulam'],
+        ['Sinigang na Isda',6000,'ulam'],['Escabeche',6000,'ulam'],['Fried Tilapia',6000,'ulam'],
+        ['Fried Galunggong',6000,'ulam'],['Sardinas with Egg',6000,'ulam'],
+        ['Ginataang Isda',6000,'ulam'],['Adobong Pusit',6000,'ulam'],['Ginataang Hipon',6000,'ulam'],
+        ['Ampalaya',4000,'gulay'],['Talong',4000,'gulay'],['Sitaw',4000,'gulay'],
+        ['Kalabasa',4000,'gulay'],['Okra',4000,'gulay'],['Pechay',4000,'gulay'],
+        ['Kangkong',4000,'gulay'],['Repolyo',4000,'gulay'],['Sayote',4000,'gulay'],
+        ['Upo',4000,'gulay'],['Patola',4000,'gulay'],['Malunggay',4000,'gulay'],
+        ['Mustasa',4000,'gulay'],['Baguio Beans',4000,'gulay'],['Carrots',4000,'gulay'],
+        ['Gabi',4000,'gulay'],['Labong',4000,'gulay'],['Labanos',4000,'gulay'],
+        ['Sigarilyas',4000,'gulay'],['Bataw',4000,'gulay'],['Kamote Tops',4000,'gulay'],
+        ['Ginisang Gulay',4000,'gulay'],['Pinakbet',4000,'gulay'],['Chopsuey',4000,'gulay'],
+        ['Ginisang Ampalaya',4000,'gulay'],['Ginisang Pechay',4000,'gulay'],
+        ['Ginisang Repolyo',4000,'gulay'],['Ginisang Sitaw',4000,'gulay'],
+        ['Tortang Talong',4000,'gulay'],['Ginataang Kalabasa at Sitaw',4000,'gulay'],
+        ['Laing',4000,'gulay'],['Monggo',4000,'gulay'],['Ginisang Sayote',4000,'gulay'],
+        ['Kanin',1500,'kanin'],['Sinangag',2500,'kanin'],
+        ['Softdrink Mismo',2000,'inumin'],['Bottled Softdrink',2500,'inumin'],
+        ['Tubig',1000,'inumin'],['Iced Tea',1500,'inumin'],['Kape (Tasa)',1500,'inumin'],
+        ['Juice',1500,'inumin'],['Bottled Water',1500,'inumin'],
+        ['Itlog',1000,'paninda'],['Mantika (Tingi)',1000,'paninda'],
+        ['Mantika (1 Litro)',10000,'paninda'],['Toyo (Tingi)',500,'paninda'],
+        ['Toyo (Bote)',2500,'paninda'],['Suka (Tingi)',500,'paninda'],
+        ['Suka (Bote)',2000,'paninda'],['Ketchup (Tingi)',500,'paninda'],
+        ['Ketchup (Bote)',2500,'paninda'],['Patis (Tingi)',500,'paninda'],
+        ['Asin',200,'paninda'],['Asukal (Tingi)',500,'paninda'],
+        ['Kape Sachet',1000,'paninda'],['Instant Noodles',1500,'paninda'],
+        ['Crispy Fry',2500,'iba'],['Seasoning',500,'iba'],['All-purpose Seasoning',500,'iba'],
+        ['Magic Sarap',500,'iba'],['Sinigang Mix',1000,'iba'],['Adobo Seasoning',1000,'iba'],
+        ['Curry Powder',1000,'iba'],['Ground Black Pepper',500,'iba'],['Garlic Powder',500,'iba'],
+        ['Onion Powder',500,'iba'],['Chicken Bouillon Cube',500,'iba'],
+        ['Beef Bouillon Cube',500,'iba'],['Annatto Powder',500,'iba']
+      ];
+      for (const [name, priceC, cat] of starter) {
+        const key = name.trim().toLowerCase();
+        const existing = byName.get(key);
+        if (existing) {
+          if (key === 'crispy fry' && existing.cat !== 'iba') {
+            await rq(store.put({ ...existing, cat: 'iba' }));
+          } else if (['ginisang gulay','pinakbet'].includes(key) && existing.priceC === 5000) {
+            await rq(store.put({ ...existing, priceC: 4000, cat: 'gulay' }));
+          } else if (['ginisang gulay','pinakbet'].includes(key) && existing.cat !== 'gulay') {
+            await rq(store.put({ ...existing, cat: 'gulay' }));
+          }
+          continue;
+        }
+        sort += 1;
+        const row = { id: 'starter-karinderya-' + key.replace(/[^a-z0-9]+/g, '-'), name, priceC, costC: null, hidden: false, sort, cat, stock: null, soldOut: false };
+        await rq(store.put(row));
+        byName.set(key, row);
+      }
+      // Correct the legacy starter coffee casing only by adding the requested display name if absent;
+      // existing coffee records and their prices are intentionally preserved.
+      await rq(meta.put({ key: 'karinderiaMenu104', value: true }));
+    }
+
     const rows = (await rq(store.getAll())).map(upgradeMenuItem);
     return rows.sort((a, b) => a.sort - b.sort);
   });
