@@ -523,7 +523,7 @@ export function getMenu() {
       const current = await rq(store.getAll());
       for (const item of current) {
         const name = String(item.name || '').trim().toLowerCase();
-        if (item.cat === 'gulay' && rawVegetables.has(name) && !item.hidden) {
+        if (rawVegetables.has(name) && !item.hidden) {
           await rq(store.put({ ...item, hidden: true }));
         }
       }
