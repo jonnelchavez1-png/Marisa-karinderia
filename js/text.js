@@ -14,7 +14,7 @@ export const FIL = {
   tabs: { sell: 'Benta', foods: 'Pagkain', report: 'Ulat', dashboard: 'Buod', records: 'Talaan', settings: 'Setting' },
   reportSwitch: 'Mga bahagi ng Ulat',
   reportNav: { dashboard: 'Dashboard', records: 'Buong Kita at Benta', expenses: 'Mga Gastos' },
-  cats: { all: 'Lahat', ulam: 'Ulam', kanin: 'Kanin', inumin: 'Inumin', paninda: 'Paninda', iba: 'Iba pa' },
+  cats: { all: 'Lahat', ulam: 'Ulam', gulay: 'Gulay', kanin: 'Kanin', inumin: 'Inumin', paninda: 'Paninda', iba: 'Iba pa' },
   tabsLabel: 'Mga pangunahing pahina',
 
   common: { back: 'Bumalik', close: 'Isara', yes: 'Oo', no: 'Hindi', dialog: 'Pop-up' },
