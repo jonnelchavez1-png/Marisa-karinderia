@@ -771,3 +771,102 @@ h2 { font-size: 1.3125rem; }
 @media (prefers-reduced-motion: reduce) {
   .tab-icon, .food, .card, .btn, .tab { transition: none !important; }
 }
+
+
+/* ---------- MARISA interface refresh: clearer hierarchy, calmer surfaces ---------- */
+:root {
+  --bg: #f8f9fc;
+  --line: #e8edf4;
+  --shadow: 0 1px 2px rgba(13,31,60,.035), 0 4px 14px rgba(13,31,60,.045);
+}
+body { background: var(--bg); }
+.topbar { box-shadow: 0 1px 0 rgba(13,31,60,.07); }
+.page, .records { max-width: 900px; }
+.page > .row.between:first-child { min-height: 48px; }
+.page > .row.between:first-child h2 { font-size: 1.375rem; }
+.card, .hero, .summary, .metrics, .folds, .qr-box,
+.sale-list, .menu-list, .exp-list, .debt-list {
+  box-shadow: 0 1px 2px rgba(13,31,60,.035), 0 5px 18px rgba(13,31,60,.045);
+}
+.card { border: 1px solid rgba(211,218,230,.55); }
+.text-input { background: #fff; min-height: 50px; }
+.filters.cats { gap: 8px; }
+.filters.cats .chip { min-height: 44px; }
+
+/* Benta: easy-to-scan food choices and a clearly separated order area. */
+.menu-pane { background: #f8f9fc; }
+.food-tools { gap: 10px; margin-bottom: 14px; }
+.food-search { box-shadow: 0 1px 3px rgba(13,31,60,.035); }
+.menu-grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
+.food {
+  min-height: 112px;
+  padding: 16px 12px;
+  border: 1px solid #edf0f5;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(13,31,60,.035), 0 4px 12px rgba(13,31,60,.045);
+  gap: 5px;
+}
+.food-name { font-size: 1.025rem; line-height: 1.25; }
+.food-price { font-size: 1.125rem; }
+.food-stock { font-size: .8125rem; }
+.food.picked {
+  border-color: var(--brand);
+  background: #f2f5fb;
+  box-shadow: inset 0 0 0 1px var(--brand), 0 3px 12px rgba(23,53,107,.08);
+}
+.food.low { border-color: #e5c875; }
+.food.out { border-color: #e8edf4; }
+.order-pane { background: #fff; }
+.order-head { padding-top: 18px; }
+.order-foot { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.checkbar { background: rgba(255,255,255,.98); }
+
+/* Pagkain: make each product row easier to scan without changing its controls. */
+.menu-row { min-height: 88px; padding: 16px; gap: 12px; }
+.menu-info { gap: 4px; }
+.menu-info strong { font-size: 1.0625rem; line-height: 1.3; }
+.menu-info > .num { font-weight: 700; color: var(--abyss); }
+.menu-btns { gap: 8px; }
+.menu-btns .btn { min-height: 44px; }
+.menu-row.is-hidden { background: #fafbfc; }
+
+/* Ulat: keep figures aligned and labels readable on small screens. */
+.report .period-row { padding: 2px 0; }
+.report .hero { padding: 20px; }
+.report .hero > .stat-val { letter-spacing: -.035em; }
+.report .kcard { border: 1px solid #edf0f5; }
+.report .kcard-label { line-height: 1.3; }
+.report .kcard-val { font-variant-numeric: tabular-nums; }
+.report .folds { border: 1px solid #edf0f5; }
+.report .acc-sum { min-height: 62px; }
+.report .chart { padding-top: 12px; }
+.report .table th { white-space: nowrap; }
+
+/* Settings: consistent section spacing and clear card boundaries. */
+#printer-card, #backup-card, #qr-card,
+.page > .card.stack { padding: 18px; }
+#printer-card h2, #backup-card h2, #qr-card h2 { margin-bottom: 2px; }
+#printer-card .printer-status { min-height: 44px; display: flex; align-items: center; }
+#printer-card .btn.big { min-height: 52px; }
+#printer-card .seg { margin-top: 2px; }
+.page .field { gap: 7px; }
+
+/* Wider screens use the space without making controls excessively wide. */
+@media (min-width: 900px) {
+  .page, .records { padding: 22px 24px 28px; }
+  .menu-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .food { min-height: 124px; }
+}
+@media (max-width: 420px) {
+  .page, .records { padding: 14px 12px 22px; }
+  .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .food { min-height: 104px; padding: 12px 8px; }
+  .menu-row { padding: 14px 12px; }
+  .menu-btns { width: 100%; justify-content: flex-start; }
+  .menu-btns .btn { flex: 1 1 auto; }
+  .report .kgrid { gap: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .food, .card, .btn, .tab { transition: none !important; }
+}
