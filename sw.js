@@ -1,7 +1,7 @@
 /* Service worker: saves the whole app on the device so it opens with no internet.
    All files are saved together under one version name, so old and new files never get mixed.
    WHEN YOU CHANGE ANY APP FILE: change VERSION below (and add new files to SHELL). The tests check this list. */
-const VERSION = 'marisa-1.8.11-karinderia-dish-photos';
+const VERSION = 'marisa-1.8.12-hide-raw-vegetables-best-sellers';
 const SHELL = [
   '/', '/index.html', '/manifest.webmanifest', '/favicon.svg',
   '/css/style.css', '/css/paper-58.css', '/css/paper-80.css', '/css/paper-a4.css',
