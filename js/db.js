@@ -270,6 +270,18 @@ export function setSoldOut(id, soldOut) {
   });
 }
 
+// Hide/show a product on the Sell screen without deleting it or changing its sales history.
+export function setMenuHidden(id, hidden) {
+  return run(['menu'], 'readwrite', async (t) => {
+    const store = t.objectStore('menu');
+    const row = await rq(store.get(id));
+    if (!row) throw new Error('NOT_FOUND');
+    const out = { ...upgradeMenuItem(row), hidden: !!hidden };
+    await rq(store.put(out));
+    return out;
+  });
+}
+
 // One standard price for the meat ulam: ₱60 (the gulay stay ₱50). Runs once on a device that already has a menu.
 // Only a food that is STILL at its old starter price is changed, so a price the owner typed is never touched.
 const OLD_MEAT_PRICE = { sinigang: 7000, bulalo: 7000, nilaga: 7000, adobo: 7000, menudo: 7000, kaldereta: 8000, tinola: 7000 };
@@ -497,6 +509,25 @@ export function getMenu() {
       // Correct the legacy starter coffee casing only by adding the requested display name if absent;
       // existing coffee records and their prices are intentionally preserved.
       await rq(meta.put({ key: 'karinderiaMenu104', value: true }));
+    }
+
+    // One-time: hide raw individual vegetables from the Sell screen.
+    // They remain in Products and can be shown again at any time. Never delete menu rows.
+    const rawVegMarker = await rq(meta.get('hideRawVegetablesFromSellV1'));
+    if (!rawVegMarker) {
+      const rawVegetables = new Set([
+        'ampalaya', 'talong', 'sitaw', 'kalabasa', 'okra', 'pechay', 'kangkong',
+        'repolyo', 'sayote', 'upo', 'patola', 'malunggay', 'mustasa', 'baguio beans',
+        'carrots', 'gabi', 'labong', 'labanos', 'sigarilyas', 'bataw', 'kamote tops'
+      ]);
+      const current = await rq(store.getAll());
+      for (const item of current) {
+        const name = String(item.name || '').trim().toLowerCase();
+        if (item.cat === 'gulay' && rawVegetables.has(name) && !item.hidden) {
+          await rq(store.put({ ...item, hidden: true }));
+        }
+      }
+      await rq(meta.put({ key: 'hideRawVegetablesFromSellV1', value: true }));
     }
 
     const rows = (await rq(store.getAll())).map(upgradeMenuItem);
