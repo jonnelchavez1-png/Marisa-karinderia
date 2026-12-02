@@ -3,7 +3,7 @@
 import { h, openSheet, closeTopSheet, toast } from './ui.js';
 import { icon } from './icons.js';
 import { fmt } from './money.js';
-import { getMenu, adjustStock, setSoldOut, addStarterItems } from './db.js';
+import { getMenu, adjustStock, setSoldOut, setMenuHidden, addStarterItems } from './db.js';
 import { FOOD_CATS, foodState } from './sales.js';
 import { openFoodEditor } from './menu.js';
 import { requirePin } from './pin.js';
@@ -44,6 +44,14 @@ export async function renderFoods(root) {
     refresh();
   }
 
+  async function toggleHidden(m) {
+    try {
+      await setMenuHidden(m.id, !m.hidden);
+      toast(m.hidden ? T.foods.shownInSell(m.name) : T.foods.hiddenFromSell(m.name), 'ok');
+    } catch { toast(T.foods.fail, 'bad'); }
+    refresh();
+  }
+
   function paintList() {
     const q = search.trim().toLowerCase();
     const rows = menu.filter((m) => (catFilter === 'all' || m.cat === catFilter) && (!q || m.name.toLowerCase().includes(q)));
@@ -58,6 +66,7 @@ export async function renderFoods(root) {
           h('span', { class: 'num' }, fmt(m.priceC) + ' · ', h('small', { class: 'muted' }, m.costC == null ? T.menu.noCost : T.menu.costShort(fmt(m.costC)))),
           h('div', { class: 'row wrap tags' }, stockTag(m), m.hidden ? h('span', { class: 'tag partial' }, T.menu.hiddenTag) : null)),
         h('div', { class: 'menu-btns wrap' },
+          h('button', { class: 'btn secondary small', type: 'button', 'data-act': 'visibility', onclick: () => toggleHidden(m) }, m.hidden ? T.foods.showInSell : T.foods.hideFromSell),
           h('button', { class: 'btn small', type: 'button', 'data-act': 'stock', onclick: () => openStock(m, refresh) }, T.foods.stockBtn),
           m.stock === 0 ? null : h('button', { class: 'btn secondary small', type: 'button', 'data-act': 'out', onclick: () => toggleOut(m) }, m.soldOut ? T.foods.backBtn : T.foods.outBtn),
           h('button', { class: 'btn secondary small', type: 'button', 'data-act': 'edit', onclick: async () => { if (await requirePin()) openFoodEditor(m, refresh); } }, T.foods.edit)));
