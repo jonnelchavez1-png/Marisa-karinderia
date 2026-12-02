@@ -426,7 +426,7 @@ export function getMenu() {
       await rq(meta.put({ key: 'starterCrispyFry25', value: true }));
     }
 
-    const rows = (await store.getAll()).map(upgradeMenuItem);
+    const rows = (await rq(store.getAll())).map(upgradeMenuItem);
     return rows.sort((a, b) => a.sort - b.sort);
   });
 }
