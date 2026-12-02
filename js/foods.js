@@ -12,6 +12,11 @@ import { T } from './text.js';
 let search = '';
 let catFilter = 'all';
 
+function productLabel(name) {
+  const match = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(name);
+  return match ? { name: match[1].trim(), variant: match[2].trim() } : { name, variant: '' };
+}
+
 export async function renderFoods(root) {
   const refresh = () => renderFoods(root);
   const menu = await getMenu();
@@ -48,7 +53,8 @@ export async function renderFoods(root) {
       return h('div', { class: 'menu-row' + (m.hidden ? ' is-hidden' : ''), 'data-id': m.id },
         h('span', { class: 'food-icon list-food-icon cat-icon-' + (m.cat || 'ulam') }, icon(({ ulam: 'ulam', kanin: 'rice', inumin: 'drink', paninda: 'goods', iba: 'other' })[m.cat || 'ulam'] || 'other', 21)),
         h('div', { class: 'menu-info' },
-          h('strong', null, m.name),
+          h('strong', null, productLabel(m.name).name),
+          productLabel(m.name).variant ? h('small', { class: 'product-variant' }, productLabel(m.name).variant) : null,
           h('span', { class: 'num' }, fmt(m.priceC) + ' · ', h('small', { class: 'muted' }, m.costC == null ? T.menu.noCost : T.menu.costShort(fmt(m.costC)))),
           h('div', { class: 'row wrap tags' }, stockTag(m), m.hidden ? h('span', { class: 'tag partial' }, T.menu.hiddenTag) : null)),
         h('div', { class: 'menu-btns wrap' },
