@@ -4,7 +4,7 @@
 import { h, toast, openSheet, closeTopSheet, confirmSheet } from './ui.js';
 import { icon } from './icons.js';
 import { fmt } from './money.js';
-import { getMenu, saveSale, getCustomers, localParts } from './db.js';
+import { getMenu, getSales, saveSale, getCustomers, localParts } from './db.js';
 import { FOOD_CATS, foodState } from './sales.js';
 import { openPayment } from './pay.js';
 import { getQr } from './qr.js';
@@ -44,6 +44,37 @@ const newUid = () => (crypto.randomUUID ? crypto.randomUUID() : 'u' + Date.now()
 export async function renderSell(root) {
   loadDraft();
   menu = (await getMenu()).filter((m) => !m.hidden && foodState(m) !== 'out');
+
+  // Rank cooked dishes using this device's actual sales history (net of returned portions).
+  // If no history exists or quantities tie, use a familiar karinderia-first fallback order.
+  const salesHistory = await getSales();
+  const soldQty = new Map();
+  for (const sale of salesHistory) {
+    if (sale.status !== 'ok') continue;
+    for (const item of (sale.items || [])) soldQty.set(item.id, (soldQty.get(item.id) || 0) + (item.qty || 0));
+    for (const ret of (sale.returns || [])) {
+      for (const item of (ret.items || [])) soldQty.set(item.id, Math.max(0, (soldQty.get(item.id) || 0) - (item.qty || 0)));
+    }
+  }
+  const usualDishOrder = [
+    'adobo', 'adobong manok', 'pork adobo', 'menudo', 'pork menudo', 'sinigang',
+    'pork sinigang', 'tinola', 'chicken tinola', 'pork giniling', 'fried chicken',
+    'ginisang gulay', 'pinakbet', 'monggo', 'chopsuey', 'ginisang ampalaya',
+    'tortang talong', 'laing', 'pritong isda', 'pork bbq', 'tapa', 'fried pork chop',
+    'chicken afritada', 'chicken curry', 'beef caldereta', 'bistek tagalog'
+  ];
+  const usualRank = new Map(usualDishOrder.map((name, index) => [name, index]));
+  menu.sort((a, b) => {
+    const aDish = a.cat === 'ulam' || a.cat === 'gulay';
+    const bDish = b.cat === 'ulam' || b.cat === 'gulay';
+    if (aDish !== bDish) return aDish ? -1 : 1;
+    const soldDifference = (soldQty.get(b.id) || 0) - (soldQty.get(a.id) || 0);
+    if (soldDifference) return soldDifference;
+    const aRank = usualRank.get(String(a.name || '').trim().toLowerCase()) ?? 999;
+    const bRank = usualRank.get(String(b.name || '').trim().toLowerCase()) ?? 999;
+    if (aRank !== bRank) return aRank - bRank;
+    return (a.sort || 0) - (b.sort || 0);
+  });
   for (const [id, qty] of [...order]) { // the menu may have changed since the order was started
     const m = menu.find((x) => x.id === id);
     if (!m || foodState(m) === 'out') order.delete(id);
