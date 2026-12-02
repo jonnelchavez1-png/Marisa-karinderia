@@ -20,6 +20,11 @@ let draftLoaded = false;
 let search = '';
 let catFilter = 'all';
 
+function productLabel(name) {
+  const match = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(name);
+  return match ? { name: match[1].trim(), variant: match[2].trim() } : { name, variant: '' };
+}
+
 function loadDraft() {
   if (draftLoaded) return;
   draftLoaded = true;
@@ -72,7 +77,8 @@ export async function renderSell(root) {
       const foodIcon = ({ ulam: 'ulam', kanin: 'rice', inumin: 'drink', paninda: 'goods', iba: 'other' })[cat] || 'other';
       return h('button', { class: 'food cat-' + cat + (state === 'out' ? ' out' : state === 'low' ? ' low' : ''), type: 'button', 'data-id': m.id, 'aria-disabled': state === 'out' ? 'true' : null, onclick: () => selectProduct(m.id) },
         h('span', { class: 'food-icon' }, icon(foodIcon, 21)),
-        h('span', { class: 'food-name' }, m.name),
+        h('span', { class: 'food-name' }, productLabel(m.name).name),
+        productLabel(m.name).variant ? h('span', { class: 'product-variant' }, productLabel(m.name).variant) : null,
         h('span', { class: 'food-price num' }, fmt(m.priceC)),
         note ? h('span', { class: 'food-stock' }, note) : null);
     }) : [h('p', { class: 'muted empty-state' }, menu.length ? T.sell.noMatch : T.sell.noFoods)]));
@@ -118,7 +124,7 @@ export async function renderSell(root) {
   function lineRows() {
     return order.size ? lines().map(({ m, qty }) =>
       h('div', { class: 'line', 'data-id': m.id },
-        h('div', { class: 'line-name' }, h('span', null, m.name), h('small', { class: 'muted num' }, fmt(m.priceC * qty))),
+        h('div', { class: 'line-name' }, h('span', null, productLabel(m.name).name), productLabel(m.name).variant ? h('small', { class: 'product-variant' }, productLabel(m.name).variant) : null, h('small', { class: 'muted num' }, fmt(m.priceC * qty))),
         h('div', { class: 'stepper' },
           h('button', { class: 'step', type: 'button', 'aria-label': T.sell.lessOf(m.name), onclick: () => add(m.id, -1) }, '−'),
           h('span', { class: 'qty num' }, String(qty)),
