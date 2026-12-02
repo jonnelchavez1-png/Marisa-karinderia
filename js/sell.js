@@ -58,8 +58,8 @@ export async function renderSell(root) {
 
   function drawChips() {
     chips.replaceChildren(...['all', ...usedCats].map((c) =>
-      h('button', { class: 'chip' + (catFilter === c ? ' on' : ''), type: 'button', 'data-cat': c, 'aria-pressed': String(catFilter === c),
-        onclick: () => { catFilter = c; drawChips(); drawGrid(); } }, T.cats[c])));
+      h('button', { class: 'chip' + (catFilter === c ? ' on' : '') + ' cat-chip-' + c, type: 'button', 'data-cat': c, 'aria-pressed': String(catFilter === c),
+        onclick: () => { catFilter = c; drawChips(); drawGrid(); } }, icon(c === 'all' ? 'basket' : ({ ulam: 'ulam', kanin: 'rice', inumin: 'drink', paninda: 'goods', iba: 'other' }[c]), 16), T.cats[c])));
   }
 
   function drawGrid() {
@@ -68,7 +68,10 @@ export async function renderSell(root) {
     grid.replaceChildren(...(shown.length ? shown.map((m) => {
       const state = foodState(m);
       const note = state === 'out' ? T.sell.out : m.stock != null ? (state === 'low' ? T.sell.stockLow(m.stock) : T.sell.stockLeft(m.stock)) : '';
-      return h('button', { class: 'food' + (state === 'out' ? ' out' : state === 'low' ? ' low' : ''), type: 'button', 'data-id': m.id, 'aria-disabled': state === 'out' ? 'true' : null, onclick: () => selectProduct(m.id) },
+      const cat = m.cat || 'ulam';
+      const foodIcon = ({ ulam: 'ulam', kanin: 'rice', inumin: 'drink', paninda: 'goods', iba: 'other' })[cat] || 'other';
+      return h('button', { class: 'food cat-' + cat + (state === 'out' ? ' out' : state === 'low' ? ' low' : ''), type: 'button', 'data-id': m.id, 'aria-disabled': state === 'out' ? 'true' : null, onclick: () => selectProduct(m.id) },
+        h('span', { class: 'food-icon' }, icon(foodIcon, 21)),
         h('span', { class: 'food-name' }, m.name),
         h('span', { class: 'food-price num' }, fmt(m.priceC)),
         note ? h('span', { class: 'food-stock' }, note) : null);
