@@ -24,6 +24,7 @@ const PHOTOS = {
   'chicken afritada': 'chicken-afritada.jpg',
   'chicken curry': 'chicken-curry.jpg',
   'fried chicken': 'fried-chicken.jpg',
+  'pork giniling': 'pork-giniling.jpg',
   'lechon kawali': 'lechon-kawali.jpg',
   'pork bbq': 'pork-bbq.jpg',
   'tapa': 'tapa.jpg',
