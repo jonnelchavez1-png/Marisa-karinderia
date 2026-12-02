@@ -31,6 +31,7 @@ export const DEFAULT_MENU = [
   ['Kaldereta', 6000, 'ulam'],
   ['Tinola', 6000, 'ulam'],
   ['Pritong Isda', 6000, 'ulam'],
+  ['Crispy Fry', 2500, 'ulam'],
   ['Ginisang Gulay', 5000, 'ulam'],
   ['Pinakbet', 5000, 'ulam'],
   ['Sinangag', 2500, 'kanin'],
@@ -403,6 +404,28 @@ export function getMenu() {
       }
       await rq(meta.put({ key: 'starterKaninPrice15', value: true }));
     }
+
+    // Add Crispy Fry once to existing installations without touching any existing/custom item.
+    const crispyMarker = await rq(meta.get('starterCrispyFry25'));
+    if (!crispyMarker) {
+      const current = await rq(store.getAll());
+      if (!current.some((item) => String(item.name || '').trim().toLowerCase() === 'crispy fry')) {
+        const sort = Math.max(0, ...current.map((item) => Number(item.sort) || 0)) + 1;
+        await rq(store.put({
+          id: 'starter-crispy-fry',
+          name: 'Crispy Fry',
+          priceC: 2500,
+          costC: null,
+          hidden: false,
+          sort,
+          cat: 'ulam',
+          stock: null,
+          soldOut: false
+        }));
+      }
+      await rq(meta.put({ key: 'starterCrispyFry25', value: true }));
+    }
+
     const rows = (await rq(store.getAll())).map(upgradeMenuItem);
     return rows.sort((a, b) => a.sort - b.sort);
   });
