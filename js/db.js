@@ -22,7 +22,7 @@ const DB_VERSION = 2;
 // [name, price in centavos, category]. The first five keep their old ids (m1..m5). Prices are only SAMPLES: the owner edits them in Pagkain.
 export const DEFAULT_MENU = [
   ['Regular Ulam', 6000, 'ulam'],
-  ['Kanin', 4500, 'kanin'],
+  ['Kanin', 1500, 'kanin'],
   ['Sinigang', 6000, 'ulam'],
   ['Bulalo', 6000, 'ulam'],
   ['Nilaga', 6000, 'ulam'],
@@ -390,8 +390,20 @@ export function countSales() {
 }
 
 export function getMenu() {
-  return run(['menu'], 'readonly', async (t) => {
-    const rows = (await rq(t.objectStore('menu').getAll())).map(upgradeMenuItem);
+  // One-time, conservative correction for the original starter Kanin item.
+  // Only change the untouched starter price (₱45); never overwrite an owner's custom price.
+  return run(['menu', 'meta'], 'readwrite', async (t) => {
+    const meta = t.objectStore('meta');
+    const marker = await rq(meta.get('starterKaninPrice15'));
+    const store = t.objectStore('menu');
+    if (!marker) {
+      const starter = await rq(store.get('m2'));
+      if (starter && starter.name === 'Kanin' && starter.priceC === 4500) {
+        await rq(store.put({ ...starter, priceC: 1500 }));
+      }
+      await rq(meta.put({ key: 'starterKaninPrice15', value: true }));
+    }
+    const rows = (await rq(store.getAll())).map(upgradeMenuItem);
     return rows.sort((a, b) => a.sort - b.sort);
   });
 }
