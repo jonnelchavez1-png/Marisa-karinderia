@@ -10,6 +10,7 @@ import { openPayment } from './pay.js';
 import { getQr } from './qr.js';
 import { saleDoneNode } from './done.js';
 import { T } from './text.js';
+import { productPhoto } from './product-images.js';
 
 const DRAFT_KEY = 'marisa.draft';
 const MAX_QTY = 99;
@@ -75,8 +76,9 @@ export async function renderSell(root) {
       const note = state === 'out' ? T.sell.out : m.stock != null ? (state === 'low' ? T.sell.stockLow(m.stock) : T.sell.stockLeft(m.stock)) : '';
       const cat = m.cat || 'ulam';
       const foodIcon = ({ ulam: 'ulam', gulay: 'foods', kanin: 'rice', inumin: 'drink', paninda: 'goods', iba: 'other' })[cat] || 'other';
-      return h('button', { class: 'food cat-' + cat + (state === 'out' ? ' out' : state === 'low' ? ' low' : ''), type: 'button', 'data-id': m.id, 'aria-disabled': state === 'out' ? 'true' : null, onclick: () => selectProduct(m.id) },
-        h('span', { class: 'food-icon' }, icon(foodIcon, 21)),
+      const photo = productPhoto(m.name);
+      return h('button', { class: 'food cat-' + cat + (photo ? ' has-photo' : '') + (state === 'out' ? ' out' : state === 'low' ? ' low' : ''), type: 'button', 'data-id': m.id, 'aria-disabled': state === 'out' ? 'true' : null, onclick: () => selectProduct(m.id) },
+        photo ? h('img', { class: 'food-photo', src: photo, alt: m.name, loading: 'lazy', decoding: 'async' }) : h('span', { class: 'food-icon' }, icon(foodIcon, 21)),
         h('span', { class: 'food-name' }, productLabel(m.name).name),
         productLabel(m.name).variant ? h('span', { class: 'product-variant' }, productLabel(m.name).variant) : null,
         h('span', { class: 'food-price num' }, fmt(m.priceC)),
