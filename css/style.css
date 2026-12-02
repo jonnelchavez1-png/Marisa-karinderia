@@ -870,3 +870,33 @@ body { background: var(--bg); }
 @media (prefers-reduced-motion: reduce) {
   .food, .card, .btn, .tab { transition: none !important; }
 }
+
+
+/* Category cues: soft, consistent accents that aid recognition without crowding. */
+.filters.cats .chip { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.food { position: relative; }
+.food-icon, .list-food-icon {
+  width: 38px; height: 38px; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none;
+}
+.food-icon { margin-bottom: 3px; }
+.food.cat-ulam .food-icon, .cat-chip-ulam { background: #fff0e8; color: #a85d36; }
+.food.cat-kanin .food-icon, .cat-chip-kanin { background: #edf4e8; color: #567b49; }
+.food.cat-inumin .food-icon, .cat-chip-inumin { background: #eaf3fb; color: #47769c; }
+.food.cat-paninda .food-icon, .cat-chip-paninda { background: #f1edfa; color: #75619c; }
+.food.cat-iba .food-icon, .cat-chip-iba { background: #eef0f3; color: #657080; }
+.cat-chip-all { background: #f0f3f8; color: var(--brand); }
+.food.picked .food-icon { box-shadow: inset 0 0 0 1px currentColor; }
+.list-food-icon { width: 42px; height: 42px; margin-right: 2px; }
+.cat-icon-ulam { background: #fff0e8; color: #a85d36; }
+.cat-icon-kanin { background: #edf4e8; color: #567b49; }
+.cat-icon-inumin { background: #eaf3fb; color: #47769c; }
+.cat-icon-paninda { background: #f1edfa; color: #75619c; }
+.cat-icon-iba { background: #eef0f3; color: #657080; }
+.menu-row { justify-content: flex-start; }
+.menu-info { flex-basis: 160px; }
+@media (max-width: 420px) {
+  .list-food-icon { width: 38px; height: 38px; }
+  .menu-info { flex-basis: 130px; }
+}
