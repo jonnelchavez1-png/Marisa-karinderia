@@ -907,3 +907,10 @@ body { background: var(--bg); }
 .food-icon .icon { width: 19px; height: 19px; stroke-width: 1.7; }
 .product-variant { display: block; color: var(--ink-soft); font-size: .8125rem; font-weight: 600; line-height: 1.2; letter-spacing: .01em; }
 .menu-info .product-variant { margin-top: -2px; }
+
+
+/* ---------- product photos: one consistent, offline-ready premium catalog ---------- */
+.product-photo { display:block; flex:none; background-image:url('/img/product-sprite.jpg'); background-repeat:no-repeat; background-size:500% 500%; background-color:#f3eee7; }
+.food { min-height:0; padding:8px; gap:6px; }
+.food-photo { width:100%; aspect-ratio:1 / 1; border-radius:10px; overflow:hidden; }
+.menu-photo { width:64px; height:64px; border-radius:10px; overflow:hidden; }
