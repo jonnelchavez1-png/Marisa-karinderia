@@ -29,12 +29,12 @@ const app = document.getElementById('app');
 const view = h('main', { id: 'view', class: 'view' });
 const toastBox = h('div', { id: 'toast', class: 'toast', role: 'status', 'aria-live': 'polite' });
 
-const installBtn = h('button', { class: 'btn install', type: 'button', onclick: async () => {
+const installBtn = h('button', { class: 'header-icon-btn install-icon', type: 'button', title: T.top.install, 'aria-label': T.top.install, onclick: async () => {
   if (canInstall()) { const result = await promptInstall(); if (result === 'accepted') toast(T.settings.installing, 'ok'); }
   else toast(isIos() ? T.settings.ios : T.settings.manual);
-} }, T.top.install);
+} }, icon('download', 20));
 const offlinePill = h('span', { class: 'pill', hidden: true }, T.top.offline);
-const printerPill = h('span', { class: 'pill printer-pill is-off', role: 'status', 'aria-live': 'polite' }, T.top.printerOff);
+const printerBtn = h('button', { class: 'header-icon-btn printer-icon is-off', type: 'button', title: T.top.printerOff, 'aria-label': T.top.printerOff, 'aria-live': 'polite', onclick: () => toast(printerConnected() ? T.top.printerOn : T.top.printerOff) }, icon('print', 20));
 // shows when the last backup is 30 days old (or older); tapping it opens Setting
 const backupPill = h('a', { class: 'pill backup', id: 'backup-pill', href: '#/settings', hidden: true, 'aria-label': T.backup.pillLabel }, T.backup.pill);
 
@@ -47,16 +47,18 @@ const nav = h('nav', { class: 'tabs', 'aria-label': T.tabsLabel }, TABS.map((t) 
 
 app.replaceChildren(
   h('header', { class: 'topbar' },
-    h('div', { class: 'brand' }, h('img', { src: '/icons/icon-192.png', alt: '', width: 30, height: 30 }), h('span', null, T.appName)),
-    h('div', { class: 'top-right' }, printerPill, backupPill, offlinePill, installBtn)),
+    h('div', { class: 'brand' }, h('img', { src: '/icons/icon-192.png', alt: '', width: 38, height: 38 }), h('span', { class: 'brand-copy' }, h('strong', null, T.appName), h('small', null, 'Tindahan ng Madlang People'))),
+    h('div', { class: 'top-right' }, printerBtn, backupPill, offlinePill, installBtn)),
   view, nav, toastBox);
 
 function syncInstall() { installBtn.hidden = isInstalled(); }
 onInstallChange(syncInstall);
 function syncPrinterStatus(connected = printerConnected(), reason = 'state') {
-  printerPill.textContent = connected ? T.top.printerOn : T.top.printerOff;
-  printerPill.classList.toggle('is-on', connected);
-  printerPill.classList.toggle('is-off', !connected);
+  const label = connected ? T.top.printerOn : T.top.printerOff;
+  printerBtn.classList.toggle('is-on', connected);
+  printerBtn.classList.toggle('is-off', !connected);
+  printerBtn.title = label;
+  printerBtn.setAttribute('aria-label', label);
   if (reason === 'lost') toast(T.print.disconnected, 'bad');
 }
 syncPrinterStatus();
