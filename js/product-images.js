@@ -6,7 +6,7 @@ const PHOTOS = {
   'adobong baboy': 'adobong-baboy.jpg',
   'adobong manok': 'adobong-manok.jpg',
   'adobong pusit': 'adobong-pusit.jpg',
-  'sinigang': 'sinigang-na-isda.jpg',
+  'sinigang': 'sinigang.jpg',
   'sinigang na isda': 'sinigang-na-isda.jpg',
   'bulalo': 'bulalo.jpg',
   'nilaga': 'nilaga.jpg',
