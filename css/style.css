@@ -910,3 +910,53 @@ body { background: var(--bg); }
 .food-icon .icon { width: 19px; height: 19px; stroke-width: 1.7; }
 .product-variant { display: block; color: var(--ink-soft); font-size: .8125rem; font-weight: 600; line-height: 1.2; letter-spacing: .01em; }
 .menu-info .product-variant { margin-top: -2px; }
+
+
+/* Mobile header: give the business name its own row so printer/install controls
+   never squeeze or cover it on narrow phones. */
+@media (max-width: 560px) {
+  .topbar {
+    height: auto;
+    min-height: calc(var(--top-h) + env(safe-area-inset-top));
+    padding: calc(8px + env(safe-area-inset-top)) 12px 9px;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 7px;
+  }
+  .brand {
+    flex: 1 0 100%;
+    width: 100%;
+    min-width: 0;
+    font-size: 1rem;
+    gap: 9px;
+  }
+  .brand span {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+  .top-right {
+    width: 100%;
+    min-width: 0;
+    flex: 1 0 100%;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .top-right .pill {
+    max-width: 100%;
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  .top-right .printer-pill { flex: 0 1 auto; }
+  .top-right .btn.install {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .brand { font-size: .9375rem; }
+  .top-right { gap: 5px; }
+  .top-right .btn.install { padding-inline: 8px; }
+}
